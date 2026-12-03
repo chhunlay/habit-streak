@@ -1,0 +1,186 @@
+import './styles.css';
+import { formatDay, todayKey } from './dates';
+import { COLORS, esc } from './html';
+import * as storage from './storage';
+import type { Habit, Settings, Theme } from './types';
+import { initEditor, openEditor } from './ui/editor';
+import { renderCard } from './ui/habitCard';
+import { applyTheme } from './ui/settings';
+
+// === App state === //
+let habits: Habit[] = [];
+const doneDays = new Map<string, Set<string>>();
+let settings: Settings = { theme: 'auto' };
+let undo: (() => Promise<void>) | null = null;
+let toastTimer = 0;
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const visible = () => habits.filter((h) => !h.deletedAt).sort((a, b) => a.position - b.position);
+const daysOf = (id: string) => doneDays.get(id) ?? new Set<string>();
+
+// === Rendering === //
+function render(): void {
+  const today = todayKey();
+  const list = visible();
+  const doneToday = list.filter((h) => daysOf(h.id).has(today)).length;
+
+  // Header tally
+  const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('today').innerHTML = `${esc(date)} · <b>${doneToday} of ${list.length}</b> done today`;
+
+  // Habit cards, heatmaps scrolled to the latest weeks
+  $('list').innerHTML = list.length
+    ? list.map((h) => renderCard(h, daysOf(h.id), today)).join('')
+    : '<div class="empty">No habits yet. Tap <b>+ New habit</b> to start your first streak.</div>';
+  for (const s of document.querySelectorAll<HTMLElement>('.scroll')) s.scrollLeft = s.scrollWidth;
+}
+
+function toast(message: string, undoFn: (() => Promise<void>) | null): void {
+  undo = undoFn;
+  $('toast-text').textContent = message;
+  $('undo').hidden = !undoFn;
+  $('toast').classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => $('toast').classList.remove('on'), 5000);
+}
+
+// === Actions === //
+async function toggleDay(habitId: string, day: string): Promise<void> {
+  const days = daysOf(habitId);
+  const done = !days.has(day);
+
+  // Update the screen first, then save
+  if (done) days.add(day);
+  else days.delete(day);
+  doneDays.set(habitId, days);
+  render();
+  await storage.setCheckIn(habitId, day, done);
+
+  toast(`${formatDay(day)}: ${done ? 'done' : 'unmarked'}`, () => toggleDay(habitId, day));
+}
+
+async function persistHabit(habit: Habit): Promise<void> {
+  const i = habits.findIndex((h) => h.id === habit.id);
+  if (i >= 0) habits[i] = habit;
+  else habits.push(habit);
+  render();
+  await storage.saveHabit(habit);
+}
+
+async function saveHabit(habit: Habit, message: string, before: Habit | null): Promise<void> {
+  await persistHabit(habit);
+
+  // Undo puts back the previous version, or deletes a newly added habit
+  const restore = before ?? { ...habit, deletedAt: Date.now() };
+  toast(message, async () => {
+    await persistHabit({ ...restore, updatedAt: Date.now() });
+    toast('Undone', null);
+  });
+}
+
+async function moveHabit(habitId: string, step: -1 | 1): Promise<void> {
+  const list = visible();
+  const i = list.findIndex((h) => h.id === habitId);
+  const j = i + step;
+  if (i < 0 || j < 0 || j >= list.length) return;
+
+  // Swap with the neighbour, then renumber all positions
+  [list[i], list[j]] = [list[j], list[i]];
+  const now = Date.now();
+  list.forEach((h, n) => {
+    h.position = n;
+    h.updatedAt = now;
+  });
+  render();
+  await storage.saveHabits(list);
+}
+
+function edit(habit: Habit | null): void {
+  const nextColor = COLORS[visible().length % COLORS.length];
+  openEditor(habit, nextColor, {
+    onSave: ({ name, color }) => {
+      const now = Date.now();
+      if (habit) {
+        void saveHabit({ ...habit, name, color, updatedAt: now }, 'Habit updated', { ...habit });
+      } else {
+        const position = Math.max(-1, ...visible().map((h) => h.position)) + 1;
+        // Not crypto.randomUUID(): it is missing on plain-http Wi-Fi testing
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        void saveHabit({ id, name, color, position, createdAt: now, updatedAt: now }, 'Habit added', null);
+      }
+    },
+    onDelete: () => {
+      if (!habit) return;
+      void saveHabit({ ...habit, deletedAt: Date.now(), updatedAt: Date.now() }, `Deleted “${habit.name}”`, {
+        ...habit,
+      });
+    },
+    onMove: (step) => {
+      if (habit) void moveHabit(habit.id, step);
+    },
+  });
+}
+
+async function setTheme(theme: Theme): Promise<void> {
+  settings = { ...settings, theme };
+  applyTheme(theme);
+  await storage.saveSettings(settings);
+}
+
+// === Events === //
+function bindEvents(): void {
+  $('add').addEventListener('click', () => edit(null));
+
+  $('list').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const cell = t.closest<HTMLElement>('.cell[data-day]');
+    const check = t.closest<HTMLElement>('[data-today]');
+    const editBtn = t.closest<HTMLElement>('[data-edit]');
+
+    if (cell) void toggleDay(cell.dataset.habit!, cell.dataset.day!);
+    else if (check) void toggleDay(check.dataset.today!, todayKey());
+    else if (editBtn) edit(habits.find((h) => h.id === editBtn.dataset.edit) ?? null);
+  });
+
+  $('theme').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-theme-choice]');
+    if (b) void setTheme(b.dataset.themeChoice as Theme);
+  });
+
+  $('undo').addEventListener('click', () => {
+    const fn = undo;
+    undo = null;
+    $('toast').classList.remove('on');
+    void fn?.();
+  });
+
+  // Redraw when the app comes back after midnight
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') render();
+  });
+}
+
+// === Start === //
+async function start(): Promise<void> {
+  initEditor();
+  bindEvents();
+
+  // Load saved data
+  const data = await storage.loadAll();
+  habits = data.habits;
+  settings = data.settings;
+  for (const c of data.checkins) {
+    if (c.deleted) continue;
+    if (!doneDays.has(c.habitId)) doneDays.set(c.habitId, new Set());
+    doneDays.get(c.habitId)!.add(c.day);
+  }
+
+  applyTheme(settings.theme);
+  render();
+  void storage.requestPersistence();
+}
+
+start().catch(() => {
+  $('list').innerHTML =
+    '<div class="empty">This browser can’t save data (private mode?). Open the app in a normal window.</div>';
+});

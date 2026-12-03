@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Habit Streaks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Habit streaks</h1>
+        <p class="today" id="today">Loading…</p>
+      </div>
+      <div class="tools">
+        <div class="seg" role="group" aria-label="Theme" id="theme">
+          <button type="button" data-theme-choice="auto">Auto</button>
+          <button type="button" data-theme-choice="light">Light</button>
+          <button type="button" data-theme-choice="dark">Dark</button>
+        </div>
+        <button type="button" class="btn primary" id="add">+ New habit</button>
+      </div>
+    </header>
+    <section class="list" id="list" aria-live="polite"></section>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form">
+      <h2 id="editor-title">New habit</h2>
+      <div class="field">
+        <label for="habit-name">Name</label>
+        <input type="text" id="habit-name" maxlength="60" placeholder="Read 20 minutes" required autocomplete="off">
+      </div>
+      <div class="field">
+        <span class="label" id="color-label">Colour</span>
+        <div class="swatches" id="swatches" role="group" aria-labelledby="color-label"></div>
+        <label class="custom"><input type="color" id="habit-color"> Or pick any colour</label>
+      </div>
+      <div class="field" id="edit-only">
+        <span class="label">Order</span>
+        <div class="row">
+          <button type="button" class="btn" id="move-up">Move up</button>
+          <button type="button" class="btn" id="move-down">Move down</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn danger" id="delete-habit">Delete</button>
+        </div>
+      </div>
+      <div class="row end">
+        <button type="button" class="btn" id="cancel-edit">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status">
+    <span id="toast-text"></span>
+    <button type="button" id="undo">Undo</button>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
