@@ -2,75 +2,100 @@
 
 # Habit Streaks
 
-**A phone-first habit tracker with a GitHub-style streak heatmap for every habit.**
+**Build habits that stick. See every day you showed up, in one heatmap per habit.**
 
 [![Version](https://img.shields.io/github/package-json/v/chhunlay/habit-streak?label=version&color=blue)](CHANGELOG.md)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![Vitest](https://img.shields.io/badge/Vitest-5-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 
-[Setup](#setup) · [Features](#features) · [How it works](#how-it-works) · [Roadmap](#roadmap) · [Changelog](CHANGELOG.md)
+[Features](#features) · [How streaks work](#how-streaks-work) · [Privacy](#privacy) · [Roadmap](#roadmap) · [Development](#development) · [Changelog](CHANGELOG.md)
 
 </div>
 
+Habit Streaks is a simple, fast habit tracker made for your phone. Add the habits you
+care about, tap once a day to mark them done, and watch your streak grow on a
+year-long heatmap, the same way developers watch their contribution graph fill up.
+
+No account, no ads, no sign-up. Your data stays on your device.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png">
+    <img src="docs/screenshots/desktop-light.png" alt="Habit Streaks with three habits and their year heatmaps" width="640">
+  </picture>
+  &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/phone-dark.png">
+    <img src="docs/screenshots/phone-light.png" alt="Habit Streaks on a phone" width="200">
+  </picture>
+</p>
+<p align="center"><sub>Shown with sample habits. The screenshots follow your GitHub light or dark theme.</sub></p>
+
 ## Features
 
-| Area | What you get |
+| | |
 |---|---|
-| Habits | Add, rename, recolour, reorder and delete, with **Undo** |
-| Check-in | **Mark today** per habit; tap any past day in the heatmap to fix it |
-| Streaks | Current streak, best streak, last 30 days, total days |
-| Heatmap | Last 53 weeks like GitHub; darker the deeper into a streak |
-| Customize | 8 preset colours or any colour per habit; Auto / Light / Dark theme |
-| Data | Saved on the device (IndexedDB), works without internet |
+| **One-tap check-in** | Mark a habit done for today with a single tap |
+| **Year heatmap per habit** | 53 weeks at a glance; the colour deepens the longer your streak runs |
+| **Streak stats** | Current streak, best streak, last 30 days and total days for every habit |
+| **Fix any day** | Forgot yesterday? Tap that day in the heatmap to mark it |
+| **Your colours** | 8 ready-made colours or any colour you like, per habit |
+| **Light and dark** | Follows your phone, or pick Light or Dark yourself |
+| **Undo** | Every change can be undone in one tap |
+| **Made for phones** | Large touch targets, swipe through the heatmap, fits any screen |
 
-### Streak rules
+## How streaks work
 
-| Rule | Behaviour |
+| | |
 |---|---|
-| Current streak | Done days in a row up to today; stays alive until midnight if today is not done yet |
-| Best streak | Longest run ever |
-| Heatmap shade | Day 1 light → days 2–3 → days 4–6 → day 7+ full colour |
-| Dates | Phone's local date, so a check-in at 11 pm stays on that day |
+| **Current streak** | Days in a row you've done the habit. If today isn't done yet, your streak is safe until midnight. |
+| **Best streak** | Your longest run ever |
+| **Last 30 days** | How many of the past 30 days you showed up, e.g. 21/30 |
+| **Heatmap shade** | Day 1 is light; day 7 and beyond is full colour |
+| **Your time zone** | Days follow your phone's clock, so a late-night check-in counts for that day |
 
-## Setup
+## Privacy
+
+Everything is stored on your device, in your browser's own storage. Nothing is
+sent to a server and there is no tracking. Clearing your browser data, or deleting
+the app, removes your habits.
+
+## Roadmap
+
+| | Status |
+|---|---|
+| Habits, check-in, streaks, year heatmap | ✅ Available |
+| Custom colours, light and dark theme | ✅ Available |
+| Install to your Home Screen and use offline | Next |
+| Backup: export and import your data | Planned |
+| Hosted version you can open from any phone | Planned |
+| Sync between your phone and computer | Planned |
+
+## Development
+
+<details>
+<summary>Run, test and build the app</summary>
 
 Needs [Node.js](https://nodejs.org/) 22 or 24.
 
-```bash
-npm install
-npm run dev        # opens on http://localhost:5173
-```
-
-### Open it on your phone (same Wi-Fi)
-
-1. Run `npm run dev`; it prints a **Network** address like `http://192.168.0.10:5173`.
-2. Type that address into your phone's browser.
-
-Installing to the Home Screen and offline use need HTTPS; they come with the live version.
-
-### Commands
-
 | Command | Does |
 |---|---|
-| `npm run dev` | Dev server, also reachable from your phone |
-| `npm test` | Runs the streak and date tests |
+| `npm install` | Install the dependencies |
+| `npm run dev` | Dev server on port 5173, also reachable from a phone on the same Wi-Fi |
+| `npm test` | Streak and date tests (Vitest) |
 | `npm run typecheck` | Type check only |
 | `npm run build` | Type check + production build into `dist/` |
-| `npm run preview` | Serves the built `dist/` |
+| `npm run preview` | Serve the production build |
 
-## How it works
+### How it works
 
 ```
 Tap "Mark today" ──► screen updates ──► storage.ts ──► IndexedDB (on the device)
-                                            │
-                                            └── later: Supabase sync (cloud)
 ```
 
-All saving goes through `src/storage.ts`, so the cloud backend can be added
+All saving goes through `src/storage.ts`, so a sync backend can be added later
 without changing the screens.
-
-### Data
 
 | Store | Key | Holds |
 |---|---|---|
@@ -78,9 +103,10 @@ without changing the screens.
 | `checkins` | `[habitId, day]` | one row per habit per day; `deleted` when unmarked |
 | `settings` | `app` | theme |
 
-Deletes are soft (`deletedAt`, `deleted`) so other devices can learn about them once sync exists.
+Deletes are soft (`deletedAt`, `deleted`) so other devices can learn about them once
+sync exists.
 
-## Technical
+### Files
 
 | File | Job |
 |---|---|
@@ -90,22 +116,11 @@ Deletes are soft (`deletedAt`, `deleted`) so other devices can learn about them 
 | `src/dates.ts` | Local-date helpers |
 | `src/html.ts` | Escaping, colour list |
 | `src/ui/habitCard.ts` | Habit card |
-| `src/ui/heatmap.ts` | GitHub-style grid |
+| `src/ui/heatmap.ts` | Year heatmap grid |
 | `src/ui/editor.ts` | Add / edit dialog |
 | `src/ui/settings.ts` | Theme |
 | `tests/streaks.test.ts` | Tests for the maths |
 
 `.npmrc` sets `legacy-peer-deps`: npm 10 crashes resolving Vitest's optional peers.
 
-## Roadmap
-
-| Phase | Status |
-|---|---|
-| 0. Setup | ✅ |
-| 1. Habits and check-in | ✅ |
-| 2. Heatmap and stats | ✅ |
-| 3. Colours and theme | ✅ |
-| 4. Install to Home Screen, offline (PWA) | Next |
-| 5. Export / Import backup | |
-| 6. Deploy to GitHub Pages | |
-| 7. Supabase sync between devices | |
+</details>
