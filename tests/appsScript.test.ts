@@ -18,7 +18,7 @@ describe('isScriptUrl', () => {
   it('accepts the Web app /exec link, with or without spaces around it', () => {
     expect(isScriptUrl(URL)).toBe(true);
     expect(isScriptUrl(`  ${URL} `)).toBe(true);
-    expect(isScriptUrl('https://script.google.com/a/example.com/macros/s/AKfy/exec')).toBe(true);
+    expect(isScriptUrl('https://script.google.com/a/macros/example.com/s/AKfy/exec')).toBe(true);
   });
 
   it('refuses the test /dev link, the editor link and plain http', () => {
@@ -50,9 +50,23 @@ describe('createAppsScriptBackend', () => {
     expect(await createAppsScriptBackend(URL, f.fn).sync(req)).toEqual({ ok: false, error: 'bad-key' });
   });
 
-  it('reports offline when the request never reaches Google', async () => {
+  it('reports offline when the device has no internet', async () => {
     const f = fakeFetch(() => Promise.reject(new TypeError('Failed to fetch')));
-    expect(await createAppsScriptBackend(URL, f.fn).sync(req)).toEqual({ ok: false, error: 'offline' });
+    const backend = createAppsScriptBackend(URL, f.fn, () => false);
+    expect(await backend.sync(req)).toEqual({ ok: false, error: 'offline' });
+  });
+
+  it('reports an unreachable script when online but the request fails (wrong access setting, deleted deployment)', async () => {
+    const f = fakeFetch(() => Promise.reject(new TypeError('Failed to fetch')));
+    const backend = createAppsScriptBackend(URL, f.fn, () => true);
+    expect(await backend.sync(req)).toEqual({ ok: false, error: 'unreachable' });
+  });
+
+  it('treats JSON that is not a sync answer as a wrong link', async () => {
+    for (const body of [null, { ok: true }, { ok: true, cursor: 1, habits: [] }, { ok: false }, { hello: 1 }]) {
+      const f = fakeFetch(() => Response.json(body));
+      expect(await createAppsScriptBackend(URL, f.fn).sync(req)).toEqual({ ok: false, error: 'bad-url' });
+    }
   });
 
   it('reports a wrong link when Google answers with a web page', async () => {
