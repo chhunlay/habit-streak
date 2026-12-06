@@ -8,6 +8,8 @@ import type { OutboxEntry, SyncBackend, SyncSettings, SyncState } from './types'
 export interface SyncStore {
   getOutbox(): Promise<OutboxEntry[]>;
   clearOutbox(sent: OutboxEntry[]): Promise<void>;
+  /** Queue every local row, for a first sync */
+  queueAll(): Promise<void>;
   applyRemote(habits: Habit[], checkins: CheckIn[]): Promise<{ habits: Habit[]; checkins: CheckIn[] }>;
   loadSyncSettings(): Promise<SyncSettings | null>;
   saveSyncSettings(settings: SyncSettings | null): Promise<void>;
@@ -34,7 +36,22 @@ export function createSyncEngine({ store, backendFor, onApplied, onStatus }: Syn
   // Not set up (null): timers do nothing until connect()
   let setUp = true;
 
+  const stops = (error: SyncSettings['lastError']) => error === 'bad-key' || error === 'bad-url';
+
+  /** One sync; an unexpected error (a broken reply, IndexedDB) shows as an error, never as "Syncing…" forever. */
   async function once(): Promise<void> {
+    try {
+      await attempt();
+    } catch {
+      const settings = await store.loadSyncSettings().catch(() => null);
+      if (!settings) return onStatus('error', { url: '', key: '', cursor: 0, lastError: 'server' });
+      const failed: SyncSettings = { ...settings, lastError: 'server' };
+      await store.saveSyncSettings(failed).catch(() => undefined);
+      onStatus('error', failed);
+    }
+  }
+
+  async function attempt(): Promise<void> {
     const settings = await store.loadSyncSettings();
     setUp = !!settings;
     if (!settings) {
@@ -61,7 +78,7 @@ export function createSyncEngine({ store, backendFor, onApplied, onStatus }: Syn
     if (!current || current.url !== settings.url || current.key !== settings.key) return;
 
     if (!res.ok) {
-      if (res.error === 'bad-key' || res.error === 'bad-url') blocked = true;
+      if (stops(res.error)) blocked = true;
       const failed = { ...current, lastError: res.error };
       await store.saveSyncSettings(failed);
       onStatus('error', failed);
@@ -106,6 +123,14 @@ export function createSyncEngine({ store, backendFor, onApplied, onStatus }: Syn
       interval = setInterval(() => {
         if (autoSync() && isVisible()) void run();
       }, INTERVAL_MS);
+
+      // A wrong key or link from before a reload still waits for the user
+      const settings = await store.loadSyncSettings();
+      if (settings && stops(settings.lastError)) {
+        blocked = true;
+        onStatus('error', settings);
+        return;
+      }
       await run();
     },
 
@@ -125,6 +150,7 @@ export function createSyncEngine({ store, backendFor, onApplied, onStatus }: Syn
       blocked = false;
       setUp = true;
       await store.saveSyncSettings({ url: url.trim(), key, cursor: 0 });
+      await store.queueAll();
       await run();
     },
 
