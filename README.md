@@ -9,7 +9,7 @@
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![Vitest](https://img.shields.io/badge/Vitest-5-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 
-[Features](#features) · [How streaks work](#how-streaks-work) · [Privacy](#privacy) · [Roadmap](#roadmap) · [Development](#development) · [Changelog](CHANGELOG.md)
+[Features](#features) · [How streaks work](#how-streaks-work) · [Sync](#sync-with-google-sheets) · [Privacy](#privacy) · [Roadmap](#roadmap) · [Development](#development) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -43,6 +43,7 @@ No account, no ads, no sign-up. Your data stays on your device.
 | **Your colours** | 8 ready-made colours or any colour you like, per habit |
 | **Light and dark** | Follows your phone, or pick Light or Dark yourself |
 | **Undo** | Every change can be undone in one tap |
+| **Google Sheets sync** | Optional: a copy in your own Google Sheet, and the same habits on your phone and computer |
 | **Made for phones** | Large touch targets, swipe through the heatmap, fits any screen |
 
 ## How streaks work
@@ -55,11 +56,44 @@ No account, no ads, no sign-up. Your data stays on your device.
 | **Heatmap shade** | Day 1 is light; day 7 and beyond is full colour |
 | **Your time zone** | Days follow your phone's clock, so a late-night check-in counts for that day |
 
+## Sync with Google Sheets
+
+Optional and free. Your habits get a copy in **your own** Google Sheet, and every
+device you connect shows the same habits. The app keeps working offline and
+catches up when it's back online.
+
+**Set it up once (about 5 minutes):**
+
+1. Open [Google Sheets](https://sheets.google.com) and create a blank sheet, e.g. "Habit Streaks".
+2. Click **Extensions → Apps Script**. Delete the code you see, paste everything from
+   [`apps-script/Code.gs`](apps-script/Code.gs), and click **Save** (the disk icon).
+3. Click **Project Settings** (the gear on the left) → **Add script property**.
+   Property: `SYNC_KEY`, Value: a secret key you make up (like a password). Click **Save script properties**.
+4. Click **Deploy → New deployment**. Click the gear next to "Select type" and pick **Web app**.
+   Set **Execute as: Me** and **Who has access: Anyone**, then click **Deploy**.
+5. Google asks for permission: click **Authorize access**, pick your account, then
+   **Advanced → Go to (your project)** → **Allow**. This is your own script asking to edit your own Sheet.
+6. Copy the **Web app URL** (it ends in `/exec`).
+7. In Habit Streaks, tap **Sync** (the cloud button), paste the link and your secret key, and tap **Save**.
+
+Do step 7 on each phone or computer. The Sheet gets two tabs, `habits` and `checkins`.
+
+**Good to know**
+
+| | |
+|---|---|
+| **Same habit changed on two devices** | The latest change wins |
+| **Delete a habit** | It's removed everywhere; the Sheet keeps a row marked deleted |
+| **Your secret key** | Without it, the script refuses to read or write anything. Keep the link and key private |
+| **Changed the script?** | Deploy → Manage deployments → edit → Version: **New version**, so the same link keeps working |
+| **Stop syncing** | Sync → **Disconnect**. Your habits stay on the device |
+
 ## Privacy
 
-Everything is stored on your device, in your browser's own storage. Nothing is
-sent to a server and there is no tracking. Clearing your browser data, or deleting
-the app, removes your habits.
+Everything is stored on your device, in your browser's own storage. Without sync,
+nothing leaves your device and there is no tracking. With sync on, your habits
+also go to your own Google Sheet, and nowhere else. Clearing your browser data,
+or deleting the app, removes the copy on that device.
 
 ## Roadmap
 
@@ -67,10 +101,10 @@ the app, removes your habits.
 |---|---|
 | Habits, check-in, streaks, year heatmap | ✅ Available |
 | Custom colours, light and dark theme | ✅ Available |
+| Backup and sync with your own Google Sheet | ✅ Available |
 | Install to your Home Screen and use offline | Next |
-| Backup: export and import your data | Planned |
 | Hosted version you can open from any phone | Planned |
-| Sync between your phone and computer | Planned |
+| Sign in with Google, so anyone can sync without setup | Planned |
 
 ## Development
 
@@ -83,7 +117,7 @@ Needs [Node.js](https://nodejs.org/) 22 or 24.
 |---|---|
 | `npm install` | Install the dependencies |
 | `npm run dev` | Dev server on port 5173, also reachable from a phone on the same Wi-Fi |
-| `npm test` | Streak and date tests (Vitest) |
+| `npm test` | Streak, date, storage and sync tests (Vitest) |
 | `npm run typecheck` | Type check only |
 | `npm run build` | Type check + production build into `dist/` |
 | `npm run preview` | Serve the production build |
@@ -92,26 +126,36 @@ Needs [Node.js](https://nodejs.org/) 22 or 24.
 
 ```
 Tap "Mark today" ──► screen updates ──► storage.ts ──► IndexedDB (on the device)
+                                              │
+                                              └──► outbox ──► sync/engine.ts ──► Apps Script ──► Google Sheet
 ```
 
-All saving goes through `src/storage.ts`, so a sync backend can be added later
-without changing the screens.
+All saving goes through `src/storage.ts`. Every save also queues the row in the
+`outbox`; the sync engine sends it 2 s after the last change (and on start, every
+5 minutes, when back online) and gets back the rows other devices changed.
+The newest `updatedAt` wins. Backends implement one `SyncBackend.sync()` call,
+so a Google sign-in backend can be added without changing the screens.
 
 | Store | Key | Holds |
 |---|---|---|
 | `habits` | `id` | name, colour, position, created / updated / deleted time |
 | `checkins` | `[habitId, day]` | one row per habit per day; `deleted` when unmarked |
-| `settings` | `app` | theme |
+| `settings` | `app`, `sync` | theme; sync link, key and cursor (device-only) |
+| `outbox` | `h:<id>`, `c:<habitId>:<day>` | changed rows not yet sent |
 
-Deletes are soft (`deletedAt`, `deleted`) so other devices can learn about them once
-sync exists.
+Deletes are soft (`deletedAt`, `deleted`) so other devices learn about them.
 
 ### Files
 
 | File | Job |
 |---|---|
 | `src/main.ts` | App state, actions, events, undo |
-| `src/storage.ts` | IndexedDB load / save |
+| `src/storage.ts` | IndexedDB load / save, outbox |
+| `src/sync/engine.ts` | When to sync, one sync at a time, retries |
+| `src/sync/appsScript.ts` | Talks to the Apps Script web app |
+| `src/sync/merge.ts`, `types.ts` | Newest-wins rule, sync types |
+| `src/ui/syncDialog.ts` | Sync button and dialog |
+| `apps-script/Code.gs` | The script that runs in the user's Google Sheet |
 | `src/streaks.ts` | Streak and heatmap maths |
 | `src/dates.ts` | Local-date helpers |
 | `src/html.ts` | Escaping, colour list |
@@ -119,7 +163,7 @@ sync exists.
 | `src/ui/heatmap.ts` | Year heatmap grid |
 | `src/ui/editor.ts` | Add / edit dialog |
 | `src/ui/settings.ts` | Theme |
-| `tests/streaks.test.ts` | Tests for the maths |
+| `tests/*.test.ts` | Maths, storage, sync engine, backend, and `Code.gs` on a fake Sheet |
 
 `.npmrc` sets `legacy-peer-deps`: npm 10 crashes resolving Vitest's optional peers.
 

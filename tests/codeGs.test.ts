@@ -1,0 +1,134 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import source from '../apps-script/Code.gs?raw';
+
+// Runs apps-script/Code.gs against a fake Google Sheet that, like the real
+// one, turns "2026-12-06" into a date unless the cell is formatted as text.
+
+class FakeSheet {
+  cells: unknown[][] = [];
+  textCells = new Set<string>();
+  getLastRow = () => this.cells.length;
+  setFrozenRows() {}
+  getRange(row: number, col: number, rows: number, cols: number) {
+    const sheet = this;
+    const range = {
+      setValues(values: unknown[][]) {
+        values.forEach((vals, r) =>
+          vals.forEach((v, c) => {
+            const text = sheet.textCells.has(`${row + r},${col + c}`);
+            (sheet.cells[row + r - 1] ??= [])[col + c - 1] =
+              !text && typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? new Date(v) : v;
+          }),
+        );
+        return range;
+      },
+      setNumberFormat(f: string) {
+        if (f === '@') for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) sheet.textCells.add(`${row + r},${col + c}`);
+        return range;
+      },
+      setFontWeight: () => range,
+      getValues: () =>
+        Array.from({ length: rows }, (_, r) =>
+          Array.from({ length: cols }, (_, c) => sheet.cells[row + r - 1]?.[col + c - 1] ?? ''),
+        ),
+    };
+    return range;
+  }
+}
+
+let sheets: Map<string, FakeSheet>;
+let props: Map<string, string>;
+let now: number;
+let doPost: (e: unknown) => { body: string };
+
+beforeEach(() => {
+  sheets = new Map();
+  props = new Map([['SYNC_KEY', 'secret']]);
+  now = 1000;
+  const context = {
+    console,
+    Date: { now: () => now },
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => ({
+        getSheetByName: (n: string) => sheets.get(n) ?? null,
+        insertSheet: (n: string) => sheets.set(n, new FakeSheet()).get(n),
+      }),
+    },
+    PropertiesService: {
+      getScriptProperties: () => ({
+        getProperty: (k: string) => props.get(k) ?? null,
+        setProperty: (k: string, v: string) => props.set(k, v),
+      }),
+    },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    ContentService: {
+      MimeType: { JSON: 'json' },
+      createTextOutput: (body: string) => ({ body, setMimeType() { return this; } }),
+    },
+  };
+  // The script's globals, Google's services, become the function's parameters
+  const load = new Function(...Object.keys(context), `${source}\nreturn doPost;`);
+  doPost = load(...Object.values(context));
+});
+
+const post = (body: unknown) =>
+  JSON.parse(doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).body);
+
+const habit = { id: 'a', name: 'Read', color: '#ff0000', position: 0, createdAt: 1, updatedAt: 10 };
+const checkin = { habitId: 'a', day: '2026-12-06', updatedAt: 10 };
+
+describe('Code.gs', () => {
+  it('refuses a wrong or missing key', () => {
+    expect(post({ key: 'nope', cursor: 0, habits: [], checkins: [] })).toEqual({ ok: false, error: 'bad-key' });
+  });
+
+  it('refuses a body that is not a sync request', () => {
+    expect(post('not json')).toEqual({ ok: false, error: 'bad-request' });
+    expect(post({ key: 'secret' })).toEqual({ ok: false, error: 'bad-request' });
+  });
+
+  it('stores pushed rows and gives them back unchanged on another device', () => {
+    post({ key: 'secret', cursor: 0, habits: [habit], checkins: [checkin] });
+    const other = post({ key: 'secret', cursor: 0, habits: [], checkins: [] });
+
+    expect(other.habits).toEqual([habit]);
+    expect(other.checkins).toEqual([checkin]);
+    expect(sheets.get('checkins')!.cells[1][1]).toBe('2026-12-06');
+  });
+
+  it('returns only rows changed after the cursor', () => {
+    const first = post({ key: 'secret', cursor: 0, habits: [habit], checkins: [] });
+    now = 2000;
+    post({ key: 'secret', cursor: first.cursor, habits: [], checkins: [checkin] });
+
+    const later = post({ key: 'secret', cursor: first.cursor, habits: [], checkins: [] });
+    expect(later.habits).toEqual([]);
+    expect(later.checkins).toEqual([checkin]);
+    expect(later.cursor).toBeGreaterThan(first.cursor);
+  });
+
+  it('keeps the newer row: an older push is ignored, a newer one replaces it', () => {
+    post({ key: 'secret', cursor: 0, habits: [habit], checkins: [] });
+    post({ key: 'secret', cursor: 0, habits: [{ ...habit, name: 'Old', updatedAt: 5 }], checkins: [] });
+    post({ key: 'secret', cursor: 0, habits: [{ ...habit, name: 'Tie', updatedAt: 10 }], checkins: [] });
+    expect(post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).habits[0].name).toBe('Read');
+
+    post({ key: 'secret', cursor: 0, habits: [{ ...habit, name: 'New', updatedAt: 20, deletedAt: 20 }], checkins: [] });
+    const rows = post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).habits;
+    expect(rows).toEqual([{ ...habit, name: 'New', updatedAt: 20, deletedAt: 20 }]);
+  });
+
+  it('keeps an unmarked day as a deleted marker', () => {
+    post({ key: 'secret', cursor: 0, habits: [], checkins: [{ ...checkin, updatedAt: 30, deleted: true }] });
+    expect(post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).checkins).toEqual([
+      { ...checkin, updatedAt: 30, deleted: true },
+    ]);
+  });
+
+  it('stamps ever-increasing sync times even when the clock stands still', () => {
+    const a = post({ key: 'secret', cursor: 0, habits: [habit], checkins: [] });
+    const b = post({ key: 'secret', cursor: a.cursor, habits: [{ ...habit, updatedAt: 11 }], checkins: [] });
+    expect(b.cursor).toBe(a.cursor + 1);
+    expect(b.habits).toHaveLength(1);
+  });
+});
