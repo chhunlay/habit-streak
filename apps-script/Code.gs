@@ -1,0 +1,157 @@
+/**
+ * Habit Streaks sync: paste this into your Google Sheet (Extensions → Apps Script).
+ *
+ * Setup steps are in the README, under "Sync with Google Sheets".
+ * Project Settings → Script properties needs SYNC_KEY = your secret key.
+ *
+ * The app sends the rows it changed and gets back every row changed since its
+ * last sync. The row changed last wins; on a tie the Sheet's copy stays.
+ */
+
+const TABS = {
+  habits: {
+    cols: ['id', 'name', 'color', 'position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt'],
+    key: (r) => r.id,
+  },
+  checkins: {
+    cols: ['habitId', 'day', 'updatedAt', 'deleted', 'syncedAt'],
+    key: (r) => r.habitId + '|' + r.day,
+  },
+};
+const NUMBER_COLS = ['position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt'];
+
+/** Opening the link in a browser shows this, so you can check the deployment works. */
+function doGet() {
+  return ContentService.createTextOutput('Habit Streaks sync is running. Paste this link into the app.');
+}
+
+function doPost(e) {
+  let lock = null;
+  try {
+    let req;
+    try {
+      req = JSON.parse(e.postData.contents);
+    } catch (err) {
+      return reply({ ok: false, error: 'bad-request' });
+    }
+
+    const props = PropertiesService.getScriptProperties();
+    const secret = props.getProperty('SYNC_KEY');
+    if (!secret || req.key !== secret) return reply({ ok: false, error: 'bad-key' });
+    if (typeof req.cursor !== 'number' || !Array.isArray(req.habits) || !Array.isArray(req.checkins)) {
+      return reply({ ok: false, error: 'bad-request' });
+    }
+
+    lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+
+    // syncedAt comes from this script's clock and always goes up, so it works
+    // as the pull cursor even when a phone's clock is wrong
+    let last = Number(props.getProperty('LAST_SYNCED_AT')) || 0;
+    const stamp = () => (last = Math.max(Date.now(), last + 1));
+
+    const out = { ok: true, cursor: req.cursor, habits: [], checkins: [] };
+    for (const name of ['habits', 'checkins']) {
+      const tab = TABS[name];
+      const sheet = getTab(name, tab.cols);
+      const rows = readRows(sheet, tab.cols);
+      const index = new Map(rows.map((r, i) => [tab.key(r), i]));
+      let changed = false;
+
+      for (const incoming of req[name]) {
+        const row = fromApp(incoming, tab.cols);
+        if (!row) continue;
+        const key = tab.key(row);
+        const i = index.get(key);
+        if (i !== undefined && !(row.updatedAt > rows[i].updatedAt)) continue;
+        row.syncedAt = stamp();
+        if (i === undefined) {
+          index.set(key, rows.length);
+          rows.push(row);
+        } else {
+          rows[i] = row;
+        }
+        changed = true;
+      }
+      if (changed) writeRows(sheet, tab.cols, rows);
+
+      for (const r of rows) {
+        if (r.syncedAt > req.cursor) {
+          out[name].push(toApp(r, tab.cols));
+          out.cursor = Math.max(out.cursor, r.syncedAt);
+        }
+      }
+    }
+    props.setProperty('LAST_SYNCED_AT', String(last));
+    return reply(out);
+  } catch (err) {
+    console.error(err);
+    return reply({ ok: false, error: 'server' });
+  } finally {
+    if (lock) lock.releaseLock();
+  }
+}
+
+function reply(body) {
+  return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** The tab, created with a header row if missing. Every cell is plain text. */
+function getTab(name, cols) {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = book.getSheetByName(name);
+  if (!sheet) {
+    sheet = book.insertSheet(name);
+    sheet.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function readRows(sheet, cols) {
+  const n = sheet.getLastRow() - 1;
+  if (n < 1) return [];
+  return sheet
+    .getRange(2, 1, n, cols.length)
+    .getValues()
+    .map((values) => {
+      const row = {};
+      cols.forEach((c, i) => {
+        const v = values[i];
+        if (NUMBER_COLS.includes(c)) row[c] = v === '' ? undefined : Number(v);
+        else if (c === 'deleted') row[c] = v === true || v === 'true';
+        else row[c] = String(v);
+      });
+      return row;
+    });
+}
+
+function writeRows(sheet, cols, rows) {
+  const values = rows.map((r) => cols.map((c) => (r[c] === undefined || r[c] === false ? '' : String(r[c]))));
+  // Plain text, so "2026-12-06" stays text and isn't turned into a date
+  sheet.getRange(2, 1, values.length, cols.length).setNumberFormat('@').setValues(values);
+}
+
+/** Keep only known columns, with the right types; null for a row that can't be stored. */
+function fromApp(r, cols) {
+  if (!r || typeof r.updatedAt !== 'number') return null;
+  const row = {};
+  for (const c of cols) {
+    if (c === 'syncedAt') continue;
+    if (NUMBER_COLS.includes(c)) row[c] = typeof r[c] === 'number' ? r[c] : undefined;
+    else if (c === 'deleted') row[c] = r[c] === true;
+    else if (typeof r[c] === 'string') row[c] = r[c];
+    else return null;
+  }
+  return row;
+}
+
+/** Back to the app's shape: no syncedAt, no empty optional fields. */
+function toApp(r, cols) {
+  const out = {};
+  for (const c of cols) {
+    if (c === 'syncedAt' || r[c] === undefined || r[c] === false) continue;
+    out[c] = r[c];
+  }
+  return out;
+}
