@@ -2,10 +2,13 @@ import './styles.css';
 import { formatDay, todayKey } from './dates';
 import { COLORS, esc } from './html';
 import * as storage from './storage';
-import type { Habit, Settings, Theme } from './types';
+import { createAppsScriptBackend } from './sync/appsScript';
+import { createSyncEngine } from './sync/engine';
+import type { CheckIn, Habit, Settings, Theme } from './types';
 import { initEditor, openEditor } from './ui/editor';
 import { renderCard } from './ui/habitCard';
 import { applyTheme } from './ui/settings';
+import { initSyncDialog, showSyncStatus } from './ui/syncDialog';
 
 // === App state === //
 let habits: Habit[] = [];
@@ -17,6 +20,14 @@ let toastTimer = 0;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const visible = () => habits.filter((h) => !h.deletedAt).sort((a, b) => a.position - b.position);
 const daysOf = (id: string) => doneDays.get(id) ?? new Set<string>();
+
+// Habits and check-ins are copied to the user's Google Sheet in the background
+const sync = createSyncEngine({
+  store: storage,
+  backendFor: (url) => createAppsScriptBackend(url),
+  onApplied: applyRemote,
+  onStatus: showSyncStatus,
+});
 
 // === Rendering === //
 function render(): void {
@@ -55,6 +66,7 @@ async function toggleDay(habitId: string, day: string): Promise<void> {
   doneDays.set(habitId, days);
   render();
   await storage.setCheckIn(habitId, day, done);
+  sync.changed();
 
   toast(`${formatDay(day)}: ${done ? 'done' : 'unmarked'}`, () => toggleDay(habitId, day));
 }
@@ -65,6 +77,7 @@ async function persistHabit(habit: Habit): Promise<void> {
   else habits.push(habit);
   render();
   await storage.saveHabit(habit);
+  sync.changed();
 }
 
 async function saveHabit(habit: Habit, message: string, before: Habit | null): Promise<void> {
@@ -93,6 +106,23 @@ async function moveHabit(habitId: string, step: -1 | 1): Promise<void> {
   });
   render();
   await storage.saveHabits(list);
+  sync.changed();
+}
+
+/** Show rows another device changed (already saved on this one by the sync). */
+function applyRemote(remoteHabits: Habit[], checkins: CheckIn[]): void {
+  for (const h of remoteHabits) {
+    const i = habits.findIndex((x) => x.id === h.id);
+    if (i >= 0) habits[i] = h;
+    else habits.push(h);
+  }
+  for (const c of checkins) {
+    const days = daysOf(c.habitId);
+    if (c.deleted) days.delete(c.day);
+    else days.add(c.day);
+    doneDays.set(c.habitId, days);
+  }
+  render();
 }
 
 function edit(habit: Habit | null): void {
@@ -154,10 +184,19 @@ function bindEvents(): void {
     void fn?.();
   });
 
-  // Redraw when the app comes back after midnight
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') render();
+  initSyncDialog({
+    onSave: (url, key) => void sync.connect(url, key),
+    onSyncNow: () => void sync.syncNow(),
+    onDisconnect: () => void sync.disconnect(),
   });
+
+  // Redraw when the app comes back after midnight, and fetch other devices' changes
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    render();
+    sync.changed();
+  });
+  window.addEventListener('online', () => sync.changed());
 }
 
 // === Start === //
@@ -178,6 +217,7 @@ async function start(): Promise<void> {
   applyTheme(settings.theme);
   render();
   void storage.requestPersistence();
+  void sync.start();
 }
 
 start().catch(() => {
