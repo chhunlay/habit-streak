@@ -24,6 +24,7 @@ describe('describeStatus', () => {
     expect(err('bad-key')).toBe('Wrong secret key');
     expect(err('bad-url')).toBe('That link isn’t the sync script. Check the setup steps.');
     expect(err('offline')).toBe('No internet, will retry');
+    expect(err('unreachable')).toBe('Couldn’t reach the script. Check the link, and that “Who has access” is Anyone.');
     expect(err('server')).toBe('Google Sheets had a problem, will retry');
     expect(err('bad-request')).toBe('Google Sheets had a problem, will retry');
   });
