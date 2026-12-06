@@ -4,6 +4,22 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.2.1 - 2026-12-06
+
+### Fixed
+- Habits and check-ins made before sync was set up now go to the Sheet when you
+  connect; before, only changes made afterwards were sent.
+- A wrong link or a script not shared with "Anyone" now says "Couldn't reach the
+  script" instead of "No internet, will retry".
+- Links from Google Workspace accounts (`/a/macros/<domain>/…/exec`) are accepted.
+- An unexpected reply or a storage error shows an error instead of leaving the
+  app on "Syncing…" with Sync now greyed out.
+- A wrong secret key is remembered after a reload, so the app doesn't retry it.
+- Saving or deleting from an editor left open no longer brings back a habit
+  deleted on another device, and Undo no longer overwrites a change from another device.
+- A device whose clock is behind can no longer stay out of step with the Sheet:
+  edits always move forward in time, and the Sheet sends back its newer copy.
+
 ## 0.2.0 - 2026-12-06
 
 ### Added
