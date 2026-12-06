@@ -42,6 +42,8 @@ h1 { font-size: clamp(32px, 7vw, 44px); line-height: 1.05; letter-spacing: -0.02
 .btn:hover { border-color: var(--mute); }
 .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .btn.danger { color: var(--danger); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+#add { white-space: nowrap; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { min-height: 42px; padding: 0 12px; border: 0; background: transparent; cursor: pointer; color: var(--mute); font-weight: 600; }
 .seg button[aria-pressed='true'] { background: var(--soft); color: var(--ink); }
@@ -96,7 +98,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 dialog h2 { margin: 0 0 16px; font-size: 22px; }
 .field { margin-bottom: 18px; }
 label, .label { display: block; font-weight: 600; margin: 0 0 6px; }
-input[type='text'] { width: 100%; font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+input[type='text'], input[type='url'], input[type='password'] { width: 100%; font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .swatch { width: 44px; height: 44px; border-radius: 12px; border: 3px solid transparent; cursor: pointer; }
 .swatch[aria-pressed='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--card); }
@@ -105,6 +107,21 @@ input[type='text'] { width: 100%; font: inherit; font-size: 16px; min-height: 44
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .row.end { justify-content: flex-end; }
 .spacer { flex: 1; }
+
+/* Sync button and dialog */
+.sync-btn { display: inline-flex; align-items: center; gap: 8px; }
+.sync-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; flex: none; }
+.sync-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--mute); flex: none; }
+.sync-btn[data-state='synced'] .sync-dot { background: #2da44e; }
+.sync-btn[data-state='syncing'] .sync-dot { background: #d29922; }
+.sync-btn[data-state='error'] .sync-dot { background: var(--danger); }
+.note { color: var(--mute); font-size: 14px; margin: -8px 0 18px; }
+.note a { color: inherit; }
+.hint { color: var(--danger); font-size: 14px; margin: -8px 0 12px; }
+.hint:empty { display: none; }
+.status-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 16px; }
+.status { color: var(--mute); font-size: 14px; margin: 0; }
+.status.bad { color: var(--danger); }
 
 /* Undo toast */
 .toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); border-radius: 12px; padding: 8px 8px 8px 16px; display: flex; gap: 12px; align-items: center; max-width: calc(100vw - 32px); min-height: 52px; opacity: 0; pointer-events: none; }
@@ -120,6 +137,8 @@ input[type='text'] { width: 100%; font: inherit; font-size: 16px; min-height: 44
 @media (max-width: 600px) {
   header { padding-top: 20px; }
   .tools { margin-left: 0; width: 100%; }
+  /* Dot only; the button's aria-label says the state */
+  #sync-label { display: none; }
   .tools .primary { flex: 1; }
   .top { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'dot name edit' 'check check check'; }
   .stat { padding: 8px 10px; }
