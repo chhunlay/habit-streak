@@ -118,6 +118,12 @@ describe('Code.gs', () => {
     expect(rows).toEqual([{ ...habit, name: 'New', updatedAt: 20, deletedAt: 20 }]);
   });
 
+  it('sends its newer copy back when a device pushes an older one after its cursor', () => {
+    const first = post({ key: 'secret', cursor: 0, habits: [{ ...habit, updatedAt: 50 }], checkins: [] });
+    const stale = post({ key: 'secret', cursor: first.cursor, habits: [{ ...habit, name: 'Stale', updatedAt: 40 }], checkins: [] });
+    expect(stale.habits).toEqual([{ ...habit, updatedAt: 50 }]);
+  });
+
   it('keeps an unmarked day as a deleted marker', () => {
     post({ key: 'secret', cursor: 0, habits: [], checkins: [{ ...checkin, updatedAt: 30, deleted: true }] });
     expect(post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).checkins).toEqual([
