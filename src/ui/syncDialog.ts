@@ -11,6 +11,7 @@ const ERRORS: Record<SyncError, string> = {
   'bad-key': 'Wrong secret key',
   'bad-url': 'That link isn’t the sync script. Check the setup steps.',
   offline: 'No internet, will retry',
+  unreachable: 'Couldn’t reach the script. Check the link, and that “Who has access” is Anyone.',
   server: 'Google Sheets had a problem, will retry',
   'bad-request': 'Google Sheets had a problem, will retry',
 };
