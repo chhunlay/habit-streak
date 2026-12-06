@@ -17,6 +17,10 @@
         <p class="today" id="today">Loading…</p>
       </div>
       <div class="tools">
+        <button type="button" class="btn sync-btn" id="sync" data-state="off" aria-haspopup="dialog" aria-label="Sync: Not set up">
+          <svg class="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></svg>
+          <span class="sync-dot" aria-hidden="true"></span><span id="sync-label">Sync</span>
+        </button>
         <div class="seg" role="group" aria-label="Theme" id="theme">
           <button type="button" data-theme-choice="auto">Auto</button>
           <button type="button" data-theme-choice="light">Light</button>
@@ -51,6 +55,32 @@
       </div>
       <div class="row end">
         <button type="button" class="btn" id="cancel-edit">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="sync-dialog" aria-labelledby="sync-title">
+    <form id="sync-form" novalidate>
+      <h2 id="sync-title">Sync with Google Sheets</h2>
+      <p class="note">Keep a copy of your habits in your own Google Sheet and see them on every device.
+        <a href="https://github.com/chhunlay/habit-streak#sync-with-google-sheets" target="_blank" rel="noopener">Setup steps</a></p>
+      <div class="field">
+        <label for="sync-url">Script link</label>
+        <input type="url" id="sync-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="sync-key">Secret key</label>
+        <input type="password" id="sync-key" autocomplete="off">
+      </div>
+      <p class="hint" id="sync-hint" role="alert"></p>
+      <div class="status-row">
+        <p class="status" id="sync-status" role="status">Not set up</p>
+        <button type="button" class="btn danger" id="sync-disconnect" hidden>Disconnect</button>
+      </div>
+      <div class="row end">
+        <button type="button" class="btn" id="sync-close">Close</button>
+        <button type="button" class="btn" id="sync-now">Sync now</button>
         <button type="submit" class="btn primary">Save</button>
       </div>
     </form>
