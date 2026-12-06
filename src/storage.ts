@@ -50,7 +50,11 @@ export async function loadAll(): Promise<AppData> {
 }
 
 // Every save also queues the row in the outbox, in the same transaction,
-// so a change can't be saved without being sent later.
+// so a change can't be saved without being sent later. updatedAt always moves
+// past the stored copy, so a phone whose clock is behind still wins with a new edit.
+
+const after = (stored: { updatedAt: number } | undefined, now: number) =>
+  stored && stored.updatedAt >= now ? stored.updatedAt + 1 : now;
 
 export async function saveHabit(habit: Habit): Promise<void> {
   await saveHabits([habit]);
@@ -58,21 +62,23 @@ export async function saveHabit(habit: Habit): Promise<void> {
 
 export async function saveHabits(habits: Habit[]): Promise<void> {
   const tx = (await db()).transaction(['habits', 'outbox'], 'readwrite');
-  await Promise.all([
-    ...habits.flatMap((h) => [
-      tx.objectStore('habits').put(h),
-      tx.objectStore('outbox').put({ id: habitKey(h.id), habit: h }, habitKey(h.id)),
-    ]),
-    tx.done,
-  ]);
+  for (const h of habits) {
+    // Updates the caller's object too, so the screen's copy matches
+    h.updatedAt = after(await tx.objectStore('habits').get(h.id), h.updatedAt);
+    await tx.objectStore('habits').put(h);
+    await tx.objectStore('outbox').put({ id: habitKey(h.id), habit: h }, habitKey(h.id));
+  }
+  await tx.done;
 }
 
 export async function setCheckIn(habitId: string, day: string, done: boolean): Promise<void> {
-  const row: CheckIn = { habitId, day, updatedAt: Date.now() };
-  if (!done) row.deleted = true;
   const id = checkinKey(habitId, day);
   const tx = (await db()).transaction(['checkins', 'outbox'], 'readwrite');
-  await Promise.all([tx.objectStore('checkins').put(row), tx.objectStore('outbox').put({ id, checkin: row }, id), tx.done]);
+  const row: CheckIn = { habitId, day, updatedAt: after(await tx.objectStore('checkins').get([habitId, day]), Date.now()) };
+  if (!done) row.deleted = true;
+  await tx.objectStore('checkins').put(row);
+  await tx.objectStore('outbox').put({ id, checkin: row }, id);
+  await tx.done;
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {
@@ -92,6 +98,19 @@ export async function requestPersistence(): Promise<void> {
 
 export async function getOutbox(): Promise<OutboxEntry[]> {
   return (await db()).getAll('outbox');
+}
+
+/** Queue every habit and check-in, so a first sync sends data saved before sync was set up. */
+export async function queueAll(): Promise<void> {
+  const tx = (await db()).transaction(['habits', 'checkins', 'outbox'], 'readwrite');
+  for (const h of await tx.objectStore('habits').getAll()) {
+    await tx.objectStore('outbox').put({ id: habitKey(h.id), habit: h }, habitKey(h.id));
+  }
+  for (const c of await tx.objectStore('checkins').getAll()) {
+    const id = checkinKey(c.habitId, c.day);
+    await tx.objectStore('outbox').put({ id, checkin: c }, id);
+  }
+  await tx.done;
 }
 
 /** Remove sent entries, except those changed again while the request was out. */
