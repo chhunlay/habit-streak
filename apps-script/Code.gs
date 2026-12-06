@@ -57,13 +57,18 @@ function doPost(e) {
       const rows = readRows(sheet, tab.cols);
       const index = new Map(rows.map((r, i) => [tab.key(r), i]));
       let changed = false;
+      // Rows a device sent an older copy of: it gets the Sheet's copy back
+      const lost = new Set();
 
       for (const incoming of req[name]) {
         const row = fromApp(incoming, tab.cols);
         if (!row) continue;
         const key = tab.key(row);
         const i = index.get(key);
-        if (i !== undefined && !(row.updatedAt > rows[i].updatedAt)) continue;
+        if (i !== undefined && !(row.updatedAt > rows[i].updatedAt)) {
+          if (row.updatedAt < rows[i].updatedAt) lost.add(i);
+          continue;
+        }
         row.syncedAt = stamp();
         if (i === undefined) {
           index.set(key, rows.length);
@@ -75,12 +80,10 @@ function doPost(e) {
       }
       if (changed) writeRows(sheet, tab.cols, rows);
 
-      for (const r of rows) {
-        if (r.syncedAt > req.cursor) {
-          out[name].push(toApp(r, tab.cols));
-          out.cursor = Math.max(out.cursor, r.syncedAt);
-        }
-      }
+      rows.forEach((r, i) => {
+        if (r.syncedAt > req.cursor || lost.has(i)) out[name].push(toApp(r, tab.cols));
+        if (r.syncedAt > req.cursor) out.cursor = Math.max(out.cursor, r.syncedAt);
+      });
     }
     props.setProperty('LAST_SYNCED_AT', String(last));
     return reply(out);

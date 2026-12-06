@@ -30,6 +30,9 @@ function memoryStore(settings: SyncSettings | null = { url: 'u', key: 'k', curso
       for (const h of applied) habits.set(h.id, h);
       return { habits: applied, checkins: cs };
     },
+    queueAll: async () => {
+      for (const h of habits.values()) outbox.set(habitKey(h.id), { id: habitKey(h.id), habit: h });
+    },
     loadSyncSettings: async () => state.settings,
     saveSyncSettings: async (s) => {
       state.settings = s;
@@ -224,6 +227,51 @@ describe('sync engine', () => {
     await Promise.all([engine.syncNow(), engine.syncNow(), engine.syncNow()]);
     expect(fake.maxInFlight()).toBe(1);
     expect(fake.requests).toHaveLength(2);
+  });
+
+  it('sends habits saved before sync was set up when connecting', async () => {
+    const mem = memoryStore(null);
+    mem.habits.set('old', habit('old', 3));
+    const fake = fakeBackend();
+    const { engine } = engineWith(mem, fake);
+
+    await engine.connect('u', 'k');
+    expect(fake.requests[0].habits).toEqual([habit('old', 3)]);
+  });
+
+  it('remembers a wrong key after a reload and waits for Sync now', async () => {
+    const mem = memoryStore({ url: 'u', key: 'k', cursor: 0, lastError: 'bad-key' });
+    const fake = fakeBackend();
+    const { engine, statuses } = engineWith(mem, fake);
+
+    await engine.start();
+    engine.changed();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(fake.requests).toHaveLength(0);
+    expect(statuses.at(-1)).toBe('error');
+
+    await engine.syncNow();
+    expect(fake.requests).toHaveLength(1);
+  });
+
+  it('reports an error instead of hanging on "Syncing" when saving fails', async () => {
+    const mem = memoryStore();
+    let broken = true;
+    const applyRemote = mem.store.applyRemote;
+    mem.store.applyRemote = async (...args) => {
+      if (broken) throw new Error('IndexedDB failed');
+      return applyRemote(...args);
+    };
+    const fake = fakeBackend();
+    const { engine, statuses } = engineWith(mem, fake);
+
+    await engine.syncNow();
+    expect(statuses.at(-1)).toBe('error');
+    expect(mem.state.settings?.lastError).toBe('server');
+
+    broken = false;
+    await engine.syncNow();
+    expect(statuses.at(-1)).toBe('synced');
   });
 
   it('forgets the settings on disconnect', async () => {

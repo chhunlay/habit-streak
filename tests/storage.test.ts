@@ -46,6 +46,32 @@ describe('outbox', () => {
   });
 });
 
+describe('queueAll', () => {
+  it('puts every habit and check-in in the outbox, e.g. data saved before sync existed', async () => {
+    await storage.saveHabit(habit('a', 10));
+    await storage.setCheckIn('a', '2026-12-01', true);
+    await storage.setCheckIn('a', '2026-12-02', false);
+    await storage.clearOutbox(await storage.getOutbox());
+
+    await storage.queueAll();
+    const ids = (await storage.getOutbox()).map((e) => e.id).sort();
+    expect(ids).toEqual(['c:a:2026-12-01', 'c:a:2026-12-02', 'h:a']);
+  });
+});
+
+describe('updatedAt', () => {
+  it('always moves forward, even when the device clock is behind a pulled row', async () => {
+    await storage.applyRemote([habit('a', 5_000)], [{ habitId: 'a', day: '2026-12-06', updatedAt: 5_000 }]);
+
+    await storage.saveHabit(habit('a', 1_000, 'renamed'));
+    await storage.setCheckIn('a', '2026-12-06', false);
+
+    const data = await storage.loadAll();
+    expect(data.habits[0].updatedAt).toBe(5_001);
+    expect(data.checkins[0].updatedAt).toBeGreaterThan(5_000);
+  });
+});
+
 describe('applyRemote', () => {
   it('writes newer rows, skips older ones and never fills the outbox', async () => {
     await storage.saveHabit(habit('a', 10, 'local'));

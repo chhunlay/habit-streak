@@ -68,7 +68,8 @@ catches up when it's back online.
 2. Click **Extensions → Apps Script**. Delete the code you see, paste everything from
    [`apps-script/Code.gs`](apps-script/Code.gs), and click **Save** (the disk icon).
 3. Click **Project Settings** (the gear on the left) → **Add script property**.
-   Property: `SYNC_KEY`, Value: a secret key you make up (like a password). Click **Save script properties**.
+   Property: `SYNC_KEY`, Value: a secret key you make up: long and random, at least 20 letters and numbers
+   (not a password you use anywhere else). Click **Save script properties**.
 4. Click **Deploy → New deployment**. Click the gear next to "Select type" and pick **Web app**.
    Set **Execute as: Me** and **Who has access: Anyone**, then click **Deploy**.
 5. Google asks for permission: click **Authorize access**, pick your account, then
@@ -87,6 +88,8 @@ Do step 7 on each phone or computer. The Sheet gets two tabs, `habits` and `chec
 | **Your secret key** | Without it, the script refuses to read or write anything. Keep the link and key private |
 | **Changed the script?** | Deploy → Manage deployments → edit → Version: **New version**, so the same link keeps working |
 | **Stop syncing** | Sync → **Disconnect**. Your habits stay on the device |
+| **"Couldn't reach the script"** | Check the link ends in `/exec` and the deployment's **Who has access** is **Anyone** |
+| **Habits from before sync** | Sent to the Sheet the first time you tap **Save** in the Sync dialog |
 
 ## Privacy
 

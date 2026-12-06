@@ -111,6 +111,10 @@ async function moveHabit(habitId: string, step: -1 | 1): Promise<void> {
 
 /** Show rows another device changed (already saved on this one by the sync). */
 function applyRemote(remoteHabits: Habit[], checkins: CheckIn[]): void {
+  // An Undo made before this change would overwrite it on every device
+  undo = null;
+  $('undo').hidden = true;
+
   for (const h of remoteHabits) {
     const i = habits.findIndex((x) => x.id === h.id);
     if (i >= 0) habits[i] = h;
@@ -125,13 +129,22 @@ function applyRemote(remoteHabits: Habit[], checkins: CheckIn[]): void {
   render();
 }
 
+/** The habit as it is now (sync may have changed it since the editor opened); null if deleted. */
+function latest(id: string): Habit | null {
+  const h = habits.find((x) => x.id === id);
+  if (h && !h.deletedAt) return h;
+  toast('This habit was deleted on another device', null);
+  return null;
+}
+
 function edit(habit: Habit | null): void {
   const nextColor = COLORS[visible().length % COLORS.length];
   openEditor(habit, nextColor, {
     onSave: ({ name, color }) => {
       const now = Date.now();
       if (habit) {
-        void saveHabit({ ...habit, name, color, updatedAt: now }, 'Habit updated', { ...habit });
+        const current = latest(habit.id);
+        if (current) void saveHabit({ ...current, name, color, updatedAt: now }, 'Habit updated', { ...current });
       } else {
         const position = Math.max(-1, ...visible().map((h) => h.position)) + 1;
         // Not crypto.randomUUID(): it is missing on plain-http Wi-Fi testing
@@ -140,9 +153,10 @@ function edit(habit: Habit | null): void {
       }
     },
     onDelete: () => {
-      if (!habit) return;
-      void saveHabit({ ...habit, deletedAt: Date.now(), updatedAt: Date.now() }, `Deleted “${habit.name}”`, {
-        ...habit,
+      const current = habit && latest(habit.id);
+      if (!current) return;
+      void saveHabit({ ...current, deletedAt: Date.now(), updatedAt: Date.now() }, `Deleted “${current.name}”`, {
+        ...current,
       });
     },
     onMove: (step) => {

@@ -3,7 +3,8 @@ import type { CheckIn, Habit } from '../types';
 // The wire format between the app and a sync backend. A backend only has to
 // implement `sync`, so a "Sign in with Google" backend can be added later.
 
-export type SyncError = 'bad-key' | 'bad-url' | 'bad-request' | 'server' | 'offline';
+/** unreachable: online, but the browser couldn't get an answer (wrong access setting, deleted deployment) */
+export type SyncError = 'bad-key' | 'bad-url' | 'bad-request' | 'server' | 'offline' | 'unreachable';
 
 /** Rows the device changed (its outbox), plus where its last pull ended. */
 export interface SyncRequest {
