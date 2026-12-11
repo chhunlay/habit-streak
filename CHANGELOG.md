@@ -4,6 +4,12 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.3.1 - 2026-12-11
+
+### Added
+- MIT licence: anyone may use, change and share the app.
+- The Google Sheet sync spec and plan now show their status (implemented in 0.2.0).
+
 ## 0.3.0 - 2026-12-11
 
 ### Added

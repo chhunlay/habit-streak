@@ -1,6 +1,6 @@
 # Google Sheet sync: design
 
-Date: 2026-12-06 · Version: 0.2.0 · Status: approved in chat, awaiting spec review
+Date: 2026-12-06 · Version: 0.2.0 · **Status: Implemented** in 0.2.0, review fixes in 0.2.1
 
 ## Goal
 

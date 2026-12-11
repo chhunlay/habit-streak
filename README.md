@@ -8,11 +8,12 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![Vitest](https://img.shields.io/badge/Vitest-5-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![License](https://img.shields.io/github/license/chhunlay/habit-streak)](LICENSE)
 [![Deploy](https://img.shields.io/github/actions/workflow/status/chhunlay/habit-streak/deploy.yml?branch=main&label=deploy)](https://github.com/chhunlay/habit-streak/actions/workflows/deploy.yml)
 
 **[Open the app →](https://chhunlay.github.io/habit-streak/)**
 
-[Open on your phone](#open-on-your-phone) · [Features](#features) · [How streaks work](#how-streaks-work) · [Sync](#sync-with-google-sheets) · [Privacy](#privacy) · [Roadmap](#roadmap) · [Development](#development) · [Changelog](CHANGELOG.md)
+[Open on your phone](#open-on-your-phone) · [Features](#features) · [How streaks work](#how-streaks-work) · [Sync](#sync-with-google-sheets) · [Privacy](#privacy) · [Roadmap](#roadmap) · [Development](#development) · [License](#license) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -199,3 +200,7 @@ Deletes are soft (`deletedAt`, `deleted`) so other devices learn about them.
 `.npmrc` sets `legacy-peer-deps`: npm 10 crashes resolving Vitest's optional peers.
 
 </details>
+
+## License
+
+[MIT](LICENSE): free to use, copy, change and share, including in your own apps. Keep the copyright notice.
