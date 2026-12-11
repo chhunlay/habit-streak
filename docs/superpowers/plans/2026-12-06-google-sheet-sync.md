@@ -1,5 +1,7 @@
 # Google Sheet Sync Implementation Plan
 
+**Status: Done.** Built in 0.2.0; review fixes in 0.2.1. Spec: [2026-12-06-google-sheet-sync-design.md](../specs/2026-12-06-google-sheet-sync-design.md)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Back up habits and check-ins to the user's own Google Sheet and keep every device in step, for free.
