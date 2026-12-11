@@ -8,8 +8,11 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![Vitest](https://img.shields.io/badge/Vitest-5-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Deploy](https://img.shields.io/github/actions/workflow/status/chhunlay/habit-streak/deploy.yml?branch=main&label=deploy)](https://github.com/chhunlay/habit-streak/actions/workflows/deploy.yml)
 
-[Features](#features) · [How streaks work](#how-streaks-work) · [Sync](#sync-with-google-sheets) · [Privacy](#privacy) · [Roadmap](#roadmap) · [Development](#development) · [Changelog](CHANGELOG.md)
+**[Open the app →](https://chhunlay.github.io/habit-streak/)**
+
+[Open on your phone](#open-on-your-phone) · [Features](#features) · [How streaks work](#how-streaks-work) · [Sync](#sync-with-google-sheets) · [Privacy](#privacy) · [Roadmap](#roadmap) · [Development](#development) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -32,6 +35,23 @@ No account, no ads, no sign-up. Your data stays on your device.
 </p>
 <p align="center"><sub>Shown with sample habits. The screenshots follow your GitHub light or dark theme.</sub></p>
 
+## Open on your phone
+
+The app runs in any browser at **https://chhunlay.github.io/habit-streak/**, free.
+Add it to your Home Screen and it opens like a normal app, full screen, and works
+without internet.
+
+| Phone | How to install |
+|---|---|
+| **iPhone / iPad** | Open the link in **Safari** → tap **Share** → **Add to Home Screen** → **Add** |
+| **Android** | Open the link in **Chrome** → tap **⋮** → **Add to Home screen** → **Install** |
+| **Computer** | In Chrome or Edge, click the **install** icon at the right of the address bar |
+
+New versions install themselves: the app updates the next time you open it.
+
+> Each browser keeps its own copy of your habits. To have the same habits on your
+> phone and computer, turn on [Google Sheets sync](#sync-with-google-sheets).
+
 ## Features
 
 | | |
@@ -45,6 +65,7 @@ No account, no ads, no sign-up. Your data stays on your device.
 | **Undo** | Every change can be undone in one tap |
 | **Google Sheets sync** | Optional: a copy in your own Google Sheet, and the same habits on your phone and computer |
 | **Made for phones** | Large touch targets, swipe through the heatmap, fits any screen |
+| **Install and use offline** | Add it to your Home Screen; it opens without internet and syncs when you are back online |
 
 ## How streaks work
 
@@ -105,8 +126,8 @@ or deleting the app, removes the copy on that device.
 | Habits, check-in, streaks, year heatmap | ✅ Available |
 | Custom colours, light and dark theme | ✅ Available |
 | Backup and sync with your own Google Sheet | ✅ Available |
-| Install to your Home Screen and use offline | Next |
-| Hosted version you can open from any phone | Planned |
+| Install to your Home Screen and use offline | ✅ Available |
+| Hosted version you can open from any phone | ✅ Available |
 | Sign in with Google, so anyone can sync without setup | Planned |
 
 ## Development
@@ -124,6 +145,10 @@ Needs [Node.js](https://nodejs.org/) 22 or 24.
 | `npm run typecheck` | Type check only |
 | `npm run build` | Type check + production build into `dist/` |
 | `npm run preview` | Serve the production build |
+
+**Deploy:** every push to `main` runs the tests, builds and publishes `dist/` to
+GitHub Pages (`.github/workflows/deploy.yml`). One-time setup: repo **Settings →
+Pages → Source: GitHub Actions**.
 
 ### How it works
 
@@ -166,6 +191,9 @@ Deletes are soft (`deletedAt`, `deleted`) so other devices learn about them.
 | `src/ui/heatmap.ts` | Year heatmap grid |
 | `src/ui/editor.ts` | Add / edit dialog |
 | `src/ui/settings.ts` | Theme |
+| `vite.config.ts` | Build, Home Screen manifest and offline service worker (`vite-plugin-pwa`) |
+| `public/` | Favicon and app icons |
+| `.github/workflows/deploy.yml` | Test, build and publish to GitHub Pages |
 | `tests/*.test.ts` | Maths, storage, sync engine, backend, and `Code.gs` on a fake Sheet |
 
 `.npmrc` sets `legacy-peer-deps`: npm 10 crashes resolving Vitest's optional peers.

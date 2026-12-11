@@ -4,6 +4,16 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.3.0 - 2026-12-11
+
+### Added
+- The app is online at https://chhunlay.github.io/habit-streak/, so you can open it
+  on any phone. Every push to `main` tests, builds and publishes it with GitHub Actions.
+- Add it to your Home Screen (iPhone, Android or computer): it opens full screen like
+  a normal app, with its own icon.
+- Works without internet: the app and its font are kept on the device, and new
+  versions install themselves the next time you open it.
+
 ## 0.2.1 - 2026-12-06
 
 ### Fixed
