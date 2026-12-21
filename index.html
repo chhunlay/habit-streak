@@ -35,6 +35,7 @@
           <button type="button" data-theme-choice="light">Light</button>
           <button type="button" data-theme-choice="dark">Dark</button>
         </div>
+        <button type="button" class="btn" id="review-btn">Review</button>
         <button type="button" class="btn primary" id="add">+ New habit</button>
       </div>
     </header>
@@ -110,6 +111,13 @@
         <button type="submit" class="btn primary">Save</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="review-dialog" class="wide" aria-labelledby="review-title">
+    <div id="review-body"></div>
+    <div class="row end">
+      <button type="button" class="btn primary" id="review-close">Close</button>
+    </div>
   </dialog>
 
   <dialog id="sync-dialog" aria-labelledby="sync-title">
