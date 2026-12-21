@@ -11,6 +11,9 @@ export interface EditorResult {
   schedule?: string;
   /** Times a week for a weekly goal; undefined otherwise. */
   perWeek?: number;
+  /** Daily amount for a count habit (2-999); undefined for a yes/no habit. */
+  target?: number;
+  unit?: string;
 }
 
 type Freq = 'daily' | 'days' | 'weekly';
@@ -73,6 +76,8 @@ export function openEditor(habit: Habit | null, defaultColor: string, handlers: 
   $('editor-title').textContent = habit ? 'Edit habit' : 'New habit';
   $<HTMLInputElement>('habit-name').value = habit?.name ?? '';
   $<HTMLInputElement>('habit-min').value = habit?.minimum ?? '';
+  $<HTMLInputElement>('habit-target').value = habit?.target ? String(habit.target) : '';
+  $<HTMLInputElement>('habit-unit').value = habit?.unit ?? '';
   freq = habit?.perWeek ? 'weekly' : habit?.schedule ? 'days' : 'daily';
   dueDays = new Set((habit?.schedule ?? '12345').split(''));
   $<HTMLSelectElement>('per-week').value = String(habit?.perWeek ?? 3);
@@ -127,7 +132,11 @@ export function initEditor(): void {
     // No days picked, or all seven, is the same as every day
     const schedule = freq === 'days' && dueDays.size > 0 && dueDays.size < 7 ? [...dueDays].sort().join('') : undefined;
     const perWeek = freq === 'weekly' ? Number($<HTMLSelectElement>('per-week').value) : undefined;
-    actions?.onSave({ name, color: picked, minimum, schedule, perWeek });
+    // An amount below 2 is just a yes/no habit
+    const amount = Math.min(999, Math.round(Number($<HTMLInputElement>('habit-target').value)));
+    const target = amount >= 2 ? amount : undefined;
+    const unit = (target && $<HTMLInputElement>('habit-unit').value.trim()) || undefined;
+    actions?.onSave({ name, color: picked, minimum, schedule, perWeek, target, unit });
   });
   $('delete-habit').addEventListener('click', () => {
     dialog.close();
