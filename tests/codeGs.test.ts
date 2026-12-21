@@ -131,6 +131,26 @@ describe('Code.gs', () => {
     ]);
   });
 
+  it("stores a habit's bad-day version and gives it back", () => {
+    post({ key: 'secret', cursor: 0, habits: [{ ...habit, minimum: '1 page' }], checkins: [] });
+    expect(post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).habits).toEqual([{ ...habit, minimum: '1 page' }]);
+  });
+
+  it('adds the bad-day column to a habits tab made by an older script, keeping its rows', () => {
+    const old = new FakeSheet();
+    old.cells = [
+      ['id', 'name', 'color', 'position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt'],
+      ['a', 'Read', '#ff0000', '0', '1', '10', '', '5'],
+    ];
+    sheets.set('habits', old);
+
+    post({ key: 'secret', cursor: 0, habits: [{ ...habit, id: 'b', minimum: '5 minutes' }], checkins: [] });
+
+    expect(old.cells[0][8]).toBe('minimum');
+    const rows = post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).habits;
+    expect(rows).toEqual([habit, { ...habit, id: 'b', minimum: '5 minutes' }]);
+  });
+
   it('stamps ever-increasing sync times even when the clock stands still', () => {
     const a = post({ key: 'secret', cursor: 0, habits: [habit], checkins: [] });
     const b = post({ key: 'secret', cursor: a.cursor, habits: [{ ...habit, updatedAt: 11 }], checkins: [] });
