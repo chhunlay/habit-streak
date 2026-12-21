@@ -148,16 +148,17 @@ function latest(id: string): Habit | null {
 function edit(habit: Habit | null): void {
   const nextColor = COLORS[visible().length % COLORS.length];
   openEditor(habit, nextColor, {
-    onSave: ({ name, color }) => {
+    onSave: ({ name, color, minimum: typed }) => {
       const now = Date.now();
+      const minimum = typed || undefined;
       if (habit) {
         const current = latest(habit.id);
-        if (current) void saveHabit({ ...current, name, color, updatedAt: now }, 'Habit updated', { ...current });
+        if (current) void saveHabit({ ...current, name, color, minimum, updatedAt: now }, 'Habit updated', { ...current });
       } else {
         const position = Math.max(-1, ...visible().map((h) => h.position)) + 1;
         // Not crypto.randomUUID(): it is missing on plain-http Wi-Fi testing
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-        void saveHabit({ id, name, color, position, createdAt: now, updatedAt: now }, 'Habit added', null);
+        void saveHabit({ id, name, color, minimum, position, createdAt: now, updatedAt: now }, 'Habit added', null);
       }
     },
     onDelete: () => {

@@ -4,6 +4,21 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.7.0 - 2026-12-21
+
+### Added
+- Bad-day version: give a habit the smallest version that still counts, e.g.
+  "Read 20 minutes" → at least "1 page". It shows on the card, and the
+  "don't miss twice" warning says "even just 1 page counts today".
+- Google Sheets sync keeps the bad-day version: the `habits` tab gets a new
+  `minimum` column at the end. If you sync, paste the new `apps-script/Code.gs`
+  into your Sheet and deploy a new version; until then the bad-day version
+  stays on the device where you typed it.
+
+### Fixed
+- On phones, the "+ New habit" button was cut off at the right edge; it now
+  gets its own full-width row when there isn't room.
+
 ## 0.6.0 - 2026-12-21
 
 ### Added

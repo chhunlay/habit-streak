@@ -2,6 +2,8 @@ export interface Habit {
   id: string;
   name: string;
   color: string;
+  /** The smallest version that still counts on a bad day, e.g. "1 page". */
+  minimum?: string;
   position: number;
   createdAt: number;
   updatedAt: number;

@@ -59,6 +59,7 @@ New versions install themselves: the app updates the next time you open it.
 |---|---|
 | **One-tap check-in** | Mark a habit done for today with a single tap |
 | **Year heatmap per habit** | 53 weeks at a glance; the colour deepens the longer your streak runs |
+| **Bad-day version** | Give a habit a smallest version that still counts ("at least 1 page"), shown on its card for tired days |
 | **Milestone celebration** | Confetti and a cheer when a streak reaches 7, 30, 100, 365 or 1000 days |
 | **Streak stats** | Current streak, best streak, last 30 days and total days for every habit |
 | **Fix any day** | Forgot yesterday? Tap that day in the heatmap to mark it |
@@ -111,6 +112,7 @@ Do step 7 on each phone or computer. The Sheet gets two tabs, `habits` and `chec
 | **Same habit changed on two devices** | The latest change wins |
 | **Delete a habit** | It's removed everywhere; the Sheet keeps a row marked deleted |
 | **Your secret key** | Without it, the script refuses to read or write anything. Keep the link and key private |
+| **Updating from an older version?** | Paste the new [`apps-script/Code.gs`](apps-script/Code.gs) over the old code, then deploy a **New version** (next row). The `habits` tab gets a `minimum` column for bad-day versions; your rows stay as they are |
 | **Changed the script?** | Deploy → Manage deployments → edit → Version: **New version**, so the same link keeps working |
 | **Stop syncing** | Sync → **Disconnect**. Your habits stay on the device |
 | **"Couldn't reach the script"** | Check the link ends in `/exec` and the deployment's **Who has access** is **Anyone** |
