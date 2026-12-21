@@ -63,7 +63,8 @@ function render(): void {
   const list = visible();
   const active = list.filter((h) => !isPausedNow(h.paused));
   const paused = list.filter((h) => isPausedNow(h.paused));
-  const doneToday = active.filter((h) => daysOf(h.id).has(today)).length;
+  // A habit to quit counts as done today until you slip
+  const doneToday = active.filter((h) => daysOf(h.id).has(today) !== (h.kind === 'quit')).length;
 
   // Header tally
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -124,7 +125,8 @@ async function toggleDay(habitId: string, day: string): Promise<void> {
   await storage.setCheckIn(habitId, day, done);
   sync.changed();
 
-  toast(`${formatDay(day)}: ${done ? 'done' : 'unmarked'}`, () => toggleDay(habitId, day));
+  const word = habit?.kind === 'quit' ? (done ? 'slip marked' : 'slip removed') : done ? 'done' : 'unmarked';
+  toast(`${formatDay(day)}: ${word}`, () => toggleDay(habitId, day));
 }
 
 /** Set a count habit's amount for a day; the day is done once it reaches the target. */
@@ -236,13 +238,14 @@ function latest(id: string): Habit | null {
 function edit(habit: Habit | null): void {
   const nextColor = COLORS[visible().length % COLORS.length];
   openEditor(habit, nextColor, {
-    onSave: ({ name, color, minimum: typed, schedule, perWeek, target, unit }) => {
+    onSave: ({ name, color, minimum: typed, schedule, perWeek, target, unit, kind }) => {
       const now = Date.now();
       const minimum = typed || undefined;
       if (habit) {
         const current = latest(habit.id);
         if (current) {
-          void saveHabit({ ...current, name, color, minimum, schedule, perWeek, target, unit, updatedAt: now }, 'Habit updated', {
+          const changes = { name, color, minimum, schedule, perWeek, target, unit, kind };
+          void saveHabit({ ...current, ...changes, updatedAt: now }, 'Habit updated', {
             ...current,
           });
         }
@@ -251,7 +254,7 @@ function edit(habit: Habit | null): void {
         // Not crypto.randomUUID(): it is missing on plain-http Wi-Fi testing
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
         void saveHabit(
-          { id, name, color, minimum, schedule, perWeek, target, unit, position, createdAt: now, updatedAt: now },
+          { id, name, color, minimum, schedule, perWeek, target, unit, kind, position, createdAt: now, updatedAt: now },
           'Habit added',
           null,
         );
