@@ -91,6 +91,10 @@ header .btn.primary { background: light-dark(#111111, var(--accent)); color: lig
 .day b { font-size: 16px; }
 .day.on { background: var(--c); color: #fff; }
 .day.td { border-color: var(--ink); }
+/* Rest day: stripes of the habit's colour */
+.day.rest, .cell.rest { background: repeating-linear-gradient(45deg, var(--c) 0 3px, var(--soft) 3px 8px); }
+.cell.rest { background: repeating-linear-gradient(45deg, var(--c) 0 2px, var(--empty) 2px 4px); }
+.risk { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--accent); color: #111111; font-weight: 600; font-size: 15px; }
 
 /* Milestone bar */
 .ms { display: grid; gap: 4px; font-size: 13px; color: var(--mute); }
