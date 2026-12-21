@@ -4,6 +4,19 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.4.0 - 2026-12-21
+
+### Changed
+- New look: an orange header band with today's date and a big "done today" score,
+  Space Grotesk and Inter fonts, and habit cards side by side on wide screens.
+- Each card shows the current streak as a big number, with best streak, last 30 days
+  and total beside it, and a full-width "Mark done today" button at the bottom.
+
+### Added
+- A row of the last 7 days on each card: tap a day to mark or unmark it.
+- A milestone bar showing how many days are left to the next 7, 30, 100, 365 or
+  1000-day streak.
+
 ## 0.3.1 - 2026-12-11
 
 ### Added
