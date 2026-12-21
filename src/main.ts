@@ -10,6 +10,8 @@ import type { CheckIn, Habit, Settings, Theme } from './types';
 import { celebrate, initCelebrate } from './ui/celebrate';
 import { initEditor, openEditor } from './ui/editor';
 import { initNotes, openNotes } from './ui/noteDialog';
+import { initReview, openReview } from './ui/reviewDialog';
+import { reviewHabit } from './review';
 import { renderCard, renderPausedCard } from './ui/habitCard';
 import { applyTheme } from './ui/settings';
 import { initSyncDialog, showSyncStatus } from './ui/syncDialog';
@@ -237,6 +239,11 @@ async function setTheme(theme: Theme): Promise<void> {
 // === Events === //
 function bindEvents(): void {
   $('add').addEventListener('click', () => edit(null));
+  $('review-btn').addEventListener('click', () => {
+    const today = todayKey();
+    const active = visible().filter((h) => !isPausedNow(h.paused));
+    openReview(active.map((h) => reviewHabit(h, daysOf(h.id), notesOf(h.id), today)), today);
+  });
 
   $('list').addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
@@ -289,6 +296,7 @@ async function start(): Promise<void> {
   initEditor();
   initCelebrate();
   initNotes();
+  initReview();
   bindEvents();
 
   // Load saved data
