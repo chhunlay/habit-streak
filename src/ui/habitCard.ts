@@ -54,6 +54,7 @@ export function renderCard(habit: Habit, days: Set<string>, today: string): stri
     <h2 class="name">${esc(habit.name)}</h2>
     <button type="button" class="icon-btn" data-edit="${id}" aria-label="Edit ${esc(habit.name)}">${PENCIL}</button>
   </div>
+  ${habit.minimum ? `<p class="min">Bad day? At least <b>${esc(habit.minimum)}</b></p>` : ''}
   <div class="nums">
     <div class="big"><b>${stats.current ? FLAME : ''}${stats.current}</b><span>day streak</span></div>
     <div class="side">
@@ -63,7 +64,7 @@ export function renderCard(habit: Habit, days: Set<string>, today: string): stri
       <div><b>${stats.restLeft}</b> of ${REST_DAYS_PER_MONTH} rest days left</div>
     </div>
   </div>
-  ${stats.atRisk ? '<p class="risk">You missed yesterday. Don’t miss twice: do it today.</p>' : ''}
+  ${stats.atRisk ? `<p class="risk">You missed yesterday. Don’t miss twice: ${habit.minimum ? `even just ${esc(habit.minimum)} counts today.` : 'do it today.'}</p>` : ''}
   ${renderWeek(id, days, rest, today)}
   ${renderMilestone(stats.current)}
   ${renderHeatmap(habit.id, dayLevels(days, rest), rest, today)}
