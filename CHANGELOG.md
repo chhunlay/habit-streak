@@ -4,6 +4,13 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.11.1 - 2026-12-21
+
+### Changed
+- README screenshots show the new look, with a daily, a Mon–Fri and a
+  3× a week habit, in light and dark.
+- The roadmap lists everything added since 0.3.1.
+
 ## 0.11.0 - 2026-12-21
 
 ### Added
