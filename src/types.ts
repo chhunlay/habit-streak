@@ -14,6 +14,8 @@ export interface Habit {
   target?: number;
   /** What the count is of, e.g. "glasses". */
   unit?: string;
+  /** "quit": a habit to stop; its check-ins are the days you slipped. */
+  kind?: 'quit';
   position: number;
   createdAt: number;
   updatedAt: number;
