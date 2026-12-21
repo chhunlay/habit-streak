@@ -13,6 +13,7 @@ import { initNotes, openNotes } from './ui/noteDialog';
 import { initReview, openReview } from './ui/reviewDialog';
 import { initBackup, openBackup } from './ui/backupDialog';
 import { backupFileName, makeBackup, parseBackup } from './backup';
+import { isLeftToday, updateBadge } from './badge';
 import { reviewHabit } from './review';
 import { renderCard, renderPausedCard } from './ui/habitCard';
 import { applyTheme } from './ui/settings';
@@ -70,6 +71,7 @@ function render(): void {
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   $('today').textContent = date;
   $('score').textContent = `${doneToday}/${active.length}`;
+  updateBadge(active.filter((h) => isLeftToday(h, daysOf(h.id), today)).length);
 
   // Habit cards, heatmaps scrolled to the latest weeks; paused habits last
   const pausedHtml = paused.length
