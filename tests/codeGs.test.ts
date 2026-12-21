@@ -124,6 +124,12 @@ describe('Code.gs', () => {
     expect(stale.habits).toEqual([{ ...habit, updatedAt: 50 }]);
   });
 
+  it('stores a note on a day, done or not', () => {
+    const notes = [{ ...checkin, note: 'Felt great' }, { ...checkin, day: '2026-12-07', deleted: true, note: 'Sick' }];
+    post({ key: 'secret', cursor: 0, habits: [], checkins: notes });
+    expect(post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).checkins).toEqual(notes);
+  });
+
   it('keeps an unmarked day as a deleted marker', () => {
     post({ key: 'secret', cursor: 0, habits: [], checkins: [{ ...checkin, updatedAt: 30, deleted: true }] });
     expect(post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).checkins).toEqual([
