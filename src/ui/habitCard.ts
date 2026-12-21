@@ -1,6 +1,7 @@
 import { addDays, formatDay, fromKey, toKey } from '../dates';
 import { esc, safeColor } from '../html';
 import { neutralFor, pausedFor, pausedSince, scheduleLabel, streakOf } from '../schedule';
+import { quitStats } from '../streaks';
 import {
   dayLevels,
   habitStats,
@@ -34,20 +35,29 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** The last 7 days as tappable buttons, today last; days that aren't due are dimmed. */
 function renderWeek(
-  habitId: string,
+  habit: Habit,
   days: Set<string>,
   rest: Set<string>,
   off: Neutral,
   notes: Map<string, string>,
+  counts: Map<string, number>,
+  clean: Set<string>,
   today: string,
 ): string {
+  const habitId = esc(habit.id);
   let out = '';
   for (let i = 6; i >= 0; i--) {
     const d = addDays(fromKey(today), -i);
     const key = toKey(d);
     const on = days.has(key);
-    const state = on ? 'on' : rest.has(key) ? 'rest' : off(key) ? 'off' : '';
-    const extra = (state === 'rest' ? ', rest day' : state === 'off' ? ', not due' : '') + (notes.has(key) ? ', has a note' : '');
+    const part = !on && habit.target && counts.get(key) ? counts.get(key)! : 0;
+    const quit = habit.kind === 'quit';
+    // For a habit to quit, a check-in is a slip and a clean day shows in the habit's colour
+    const state = quit ? (on ? 'slip' : clean.has(key) ? 'on' : '') : on ? 'on' : rest.has(key) ? 'rest' : part ? 'part' : off(key) ? 'off' : '';
+    const extra =
+      (state === 'rest' ? ', rest day' : state === 'off' ? ', not due' : state === 'slip' ? ', slipped' : '') +
+      (part ? `, ${part} of ${habit.target}` : '') +
+      (notes.has(key) ? ', has a note' : '');
     // Today shows its weekday too ("Today" didn't fit a narrow box); the dark border marks it
     const name = d.toLocaleDateString(undefined, { weekday: 'short' });
     out +=
@@ -70,6 +80,10 @@ function renderMilestone(current: number, list: number[], unit: string): string 
 interface CardView {
   current: number;
   unit: 'day' | 'week';
+  /** Under the big number, e.g. "day streak". */
+  label: string;
+  /** Days you slipped, for a habit to quit. */
+  slips: Set<string>;
   side: string[];
   warning: string | null;
   rest: Set<string>;
@@ -86,6 +100,8 @@ function dailyView(habit: Habit, days: Set<string>, today: string): CardView {
   return {
     current: stats.current,
     unit: 'day',
+    label: 'day streak',
+    slips: new Set(),
     side: [
       `<b>${stats.best}</b> best`,
       `<b>${stats.last30}</b>/${stats.last30Of} last 30 days`,
@@ -108,6 +124,8 @@ function weeklyView(habit: Habit, perWeek: number, days: Set<string>, today: str
   return {
     current: stats.current,
     unit: 'week',
+    label: 'week streak',
+    slips: new Set(),
     side: [
       `<b>${stats.best}</b> best`,
       `<b>${stats.thisWeek}</b>/${stats.target} this week`,
@@ -125,14 +143,53 @@ function weeklyView(habit: Habit, perWeek: number, days: Set<string>, today: str
   };
 }
 
-export function renderCard(habit: Habit, days: Set<string>, notes: Map<string, string>, today: string): string {
-  const view = habit.perWeek ? weeklyView(habit, habit.perWeek, days, today) : dailyView(habit, days, today);
+/** Today's amount with − and + buttons, for a count habit. */
+function renderCounter(habit: Habit, count: number, done: boolean): string {
+  const id = esc(habit.id);
+  return `<div class="counter${done ? ' on' : ''}">
+    <button type="button" class="cnt-btn" data-count="${id}" data-step="-1" aria-label="One less"${count ? '' : ' disabled'}>−</button>
+    <div class="cnt-val" aria-live="polite"><b>${count}</b>/${habit.target}${habit.unit ? ` ${esc(habit.unit)}` : ''}${done ? ' ✓' : ''}</div>
+    <button type="button" class="cnt-btn" data-count="${id}" data-step="1" aria-label="One more">+</button>
+  </div>`;
+}
+
+function quitView(habit: Habit, slips: Set<string>, today: string): CardView {
+  const stats = quitStats(slips, toKey(new Date(habit.createdAt)), today);
+  return {
+    current: stats.current,
+    unit: 'day',
+    label: stats.current === 1 ? 'day clean' : 'days clean',
+    slips,
+    side: [`<b>${stats.best}</b> best`, `<b>${stats.slips30}</b> ${stats.slips30 === 1 ? 'slip' : 'slips'} in the last 30 days`],
+    warning: slips.has(today) ? 'A slip isn’t the end. Your clean streak starts again tomorrow.' : null,
+    rest: new Set(),
+    off: () => false,
+    milestones: MILESTONES,
+    levels: dayLevels(stats.clean),
+  };
+}
+
+export function renderCard(
+  habit: Habit,
+  days: Set<string>,
+  notes: Map<string, string>,
+  counts: Map<string, number>,
+  today: string,
+): string {
+  const view =
+    habit.kind === 'quit'
+      ? quitView(habit, days, today)
+      : habit.perWeek
+        ? weeklyView(habit, habit.perWeek, days, today)
+        : dailyView(habit, days, today);
   const done = days.has(today);
+  const quit = habit.kind === 'quit';
   const id = esc(habit.id);
   const how = habit.perWeek ? `${habit.perWeek}× a week` : habit.schedule ? scheduleLabel(habit.schedule) : '';
-  const sub = [how, habit.minimum ? `Bad day? At least <b>${esc(habit.minimum)}</b>` : ''].filter(Boolean);
+  const amount = habit.target ? `${habit.target}${habit.unit ? ` ${esc(habit.unit)}` : ''} a day` : '';
+  const sub = [how, amount, habit.minimum ? `Bad day? At least <b>${esc(habit.minimum)}</b>` : ''].filter(Boolean);
 
-  return `<article class="card${done ? ' done' : ''}" style="--c:${safeColor(habit.color)}">
+  return `<article class="card${done && !quit ? ' done' : ''}" style="--c:${safeColor(habit.color)}">
   <div class="top">
     <span class="dot"></span>
     <h2 class="name">${esc(habit.name)}</h2>
@@ -141,19 +198,29 @@ export function renderCard(habit: Habit, days: Set<string>, notes: Map<string, s
   </div>
   ${sub.length ? `<p class="min">${sub.join(' · ')}</p>` : ''}
   <div class="nums">
-    <div class="big"><b>${view.current ? FLAME : ''}${view.current}</b><span>${view.unit} streak</span></div>
+    <div class="big"><b>${view.current ? FLAME : ''}${view.current}</b><span>${view.label}</span></div>
     <div class="side">${view.side.map((s) => `<div>${s}</div>`).join('')}</div>
   </div>
   ${view.warning ? `<p class="risk">${view.warning}</p>` : ''}
-  ${renderWeek(id, days, view.rest, view.off, notes, today)}
+  ${renderWeek(habit, days, view.rest, view.off, notes, counts, quit ? new Set(view.levels.keys()) : new Set(), today)}
   ${renderMilestone(view.current, view.milestones, view.unit)}
-  ${renderHeatmap(habit.id, view.levels, view.rest, today, view.off, notes)}
+  ${renderHeatmap(habit.id, view.levels, view.rest, today, view.off, notes, view.slips)}
   <div class="foot">
-    <span class="legend">Day 1 <i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i> Day 7+${habit.perWeek ? '' : ' <i class="cell rest"></i> Rest day'}</span>
+    <span class="legend">${quit ? 'Clean day 1' : 'Day 1'} <i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i> Day 7+${
+      quit ? ' <i class="cell slip"></i> Slip' : habit.perWeek ? '' : ' <i class="cell rest"></i> Rest day'
+    }</span>
   </div>
-  <button type="button" class="check" data-today="${id}" aria-pressed="${done}">
+  ${
+    quit
+      ? `<button type="button" class="check slip-btn" data-today="${id}" aria-pressed="${done}">
+    ${done ? 'Slipped today · tap to undo' : 'I slipped today'}
+  </button>`
+      : habit.target
+      ? renderCounter(habit, counts.get(today) ?? 0, done)
+      : `<button type="button" class="check" data-today="${id}" aria-pressed="${done}">
     ${TICK}${done ? 'Done today' : 'Mark done today'}
-  </button>
+  </button>`
+  }
 </article>`;
 }
 

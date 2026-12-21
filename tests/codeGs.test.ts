@@ -130,6 +130,20 @@ describe('Code.gs', () => {
     expect(post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).checkins).toEqual(notes);
   });
 
+  it("stores a count habit's target, unit and daily counts", () => {
+    const counted = { ...habit, target: 8, unit: 'glasses' };
+    const day = { ...checkin, count: 3, deleted: true };
+    post({ key: 'secret', cursor: 0, habits: [counted], checkins: [day] });
+    const back = post({ key: 'secret', cursor: 0, habits: [], checkins: [] });
+    expect(back.habits).toEqual([counted]);
+    expect(back.checkins).toEqual([day]);
+  });
+
+  it('stores whether a habit is one to quit', () => {
+    post({ key: 'secret', cursor: 0, habits: [{ ...habit, kind: 'quit' }], checkins: [] });
+    expect(post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).habits).toEqual([{ ...habit, kind: 'quit' }]);
+  });
+
   it('keeps an unmarked day as a deleted marker', () => {
     post({ key: 'secret', cursor: 0, habits: [], checkins: [{ ...checkin, updatedAt: 30, deleted: true }] });
     expect(post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).checkins).toEqual([
@@ -146,7 +160,7 @@ describe('Code.gs', () => {
     const full = { ...habit, schedule: '12345', perWeek: 3, paused: '2026-12-01..2026-12-05;2026-12-10..' };
     post({ key: 'secret', cursor: 0, habits: [full], checkins: [] });
     expect(post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).habits).toEqual([full]);
-    expect(sheets.get('habits')!.cells[0].slice(8)).toEqual(['minimum', 'schedule', 'perWeek', 'paused']);
+    expect(sheets.get('habits')!.cells[0].slice(8)).toEqual(['minimum', 'schedule', 'perWeek', 'paused', 'target', 'unit', 'kind']);
   });
 
   it('adds the bad-day column to a habits tab made by an older script, keeping its rows', () => {

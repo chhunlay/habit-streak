@@ -72,27 +72,37 @@ export async function saveHabits(habits: Habit[]): Promise<void> {
 }
 
 export async function setCheckIn(habitId: string, day: string, done: boolean): Promise<void> {
-  await writeCheckIn(habitId, day, (stored) => ({ done, note: stored?.note }));
+  await writeCheckIn(habitId, day, (stored) => ({ done, note: stored?.note, count: stored?.count }));
+}
+
+/** Save a count habit's amount for a day; the day is done once it reaches the target. */
+export async function setCount(habitId: string, day: string, count: number, target: number): Promise<void> {
+  await writeCheckIn(habitId, day, (stored) => ({ done: count >= target, note: stored?.note, count }));
 }
 
 /** Save a note on a day without changing whether it is done; an empty note removes it. */
 export async function setNote(habitId: string, day: string, note: string): Promise<void> {
-  await writeCheckIn(habitId, day, (stored) => ({ done: !!stored && !stored.deleted, note: note || undefined }));
+  await writeCheckIn(habitId, day, (stored) => ({
+    done: !!stored && !stored.deleted,
+    note: note || undefined,
+    count: stored?.count,
+  }));
 }
 
 /** Write one check-in row, built from the stored copy, and queue it for sync. */
 async function writeCheckIn(
   habitId: string,
   day: string,
-  next: (stored: CheckIn | undefined) => { done: boolean; note?: string },
+  next: (stored: CheckIn | undefined) => { done: boolean; note?: string; count?: number },
 ): Promise<void> {
   const id = checkinKey(habitId, day);
   const tx = (await db()).transaction(['checkins', 'outbox'], 'readwrite');
   const stored = await tx.objectStore('checkins').get([habitId, day]);
-  const { done, note } = next(stored);
+  const { done, note, count } = next(stored);
   const row: CheckIn = { habitId, day, updatedAt: after(stored, Date.now()) };
   if (!done) row.deleted = true;
   if (note) row.note = note;
+  if (count) row.count = count;
   await tx.objectStore('checkins').put(row);
   await tx.objectStore('outbox').put({ id, checkin: row }, id);
   await tx.done;
@@ -168,6 +178,40 @@ export async function applyRemote(
       await tx.objectStore('checkins').put(c);
       applied.checkins.push(c);
     }
+  }
+  await tx.done;
+  return applied;
+}
+
+/**
+ * Restore rows from a backup file.
+ *
+ * Like a pull from the Sheet, the newer copy of a row wins, so a restore
+ * never undoes a later change made on this device. Unlike a pull, the rows
+ * written are queued for sync, so other devices get them too.
+ *
+ * @param {Habit[]} habits Habits from the backup.
+ * @param {CheckIn[]} checkins Check-ins from the backup.
+ * @returns {{ habits: Habit[]; checkins: CheckIn[] }} Only the rows that were written, for updating the screen.
+ */
+export async function importRows(
+  habits: Habit[],
+  checkins: CheckIn[],
+): Promise<{ habits: Habit[]; checkins: CheckIn[] }> {
+  const tx = (await db()).transaction(['habits', 'checkins', 'outbox'], 'readwrite');
+  const applied = { habits: [] as Habit[], checkins: [] as CheckIn[] };
+  for (const h of habits) {
+    if (!isNewer(await tx.objectStore('habits').get(h.id), h)) continue;
+    await tx.objectStore('habits').put(h);
+    await tx.objectStore('outbox').put({ id: habitKey(h.id), habit: h }, habitKey(h.id));
+    applied.habits.push(h);
+  }
+  for (const c of checkins) {
+    if (!isNewer(await tx.objectStore('checkins').get([c.habitId, c.day]), c)) continue;
+    const id = checkinKey(c.habitId, c.day);
+    await tx.objectStore('checkins').put(c);
+    await tx.objectStore('outbox').put({ id, checkin: c }, id);
+    applied.checkins.push(c);
   }
   await tx.done;
   return applied;

@@ -36,6 +36,7 @@
           <button type="button" data-theme-choice="dark">Dark</button>
         </div>
         <button type="button" class="btn" id="review-btn">Review</button>
+        <button type="button" class="btn" id="backup-btn">Backup</button>
         <button type="button" class="btn primary" id="add">+ New habit</button>
       </div>
     </header>
@@ -50,9 +51,26 @@
         <input type="text" id="habit-name" maxlength="60" placeholder="Read 20 minutes" required autocomplete="off">
       </div>
       <div class="field">
+        <span class="label" id="kind-label">Type</span>
+        <div class="seg freq" id="kind" role="group" aria-labelledby="kind-label">
+          <button type="button" data-kind="build">Build a habit</button>
+          <button type="button" data-kind="quit">Quit a habit</button>
+        </div>
+        <p class="field-note" id="kind-note"></p>
+      </div>
+      <div id="build-only">
+      <div class="field">
         <label for="habit-min">On a bad day, at least <span class="opt">(optional)</span></label>
         <input type="text" id="habit-min" maxlength="60" placeholder="1 page" autocomplete="off" aria-describedby="habit-min-note">
         <p class="field-note" id="habit-min-note">The smallest version that still counts, for days you're tired or busy.</p>
+      </div>
+      <div class="field">
+        <label for="habit-target">Daily amount <span class="opt">(optional)</span></label>
+        <div class="amount">
+          <input type="number" id="habit-target" min="2" max="999" inputmode="numeric" placeholder="8">
+          <input type="text" id="habit-unit" maxlength="20" placeholder="glasses" aria-label="What you count" autocomplete="off">
+        </div>
+        <p class="field-note">For habits you count, like 8 glasses of water. Tap + during the day; the day is done when you reach the amount.</p>
       </div>
       <div class="field">
         <span class="label" id="freq-label">How often</span>
@@ -70,6 +88,7 @@
           times a week, any days
         </label>
         <p class="field-note" id="freq-note"></p>
+      </div>
       </div>
       <div class="field">
         <span class="label" id="color-label">Colour</span>
@@ -117,6 +136,22 @@
     <div id="review-body"></div>
     <div class="row end">
       <button type="button" class="btn primary" id="review-close">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="backup-dialog" aria-labelledby="backup-title">
+    <h2 id="backup-title">Backup</h2>
+    <p class="note">Save every habit, check-in and note to a file, and restore it on this or any other device.</p>
+    <div class="backup-actions">
+      <button type="button" class="btn primary" id="backup-download">Download backup</button>
+      <label class="btn file-btn">Restore from a file
+        <input type="file" id="backup-file" accept=".json,application/json">
+      </label>
+    </div>
+    <p class="field-note">Restoring adds the file’s habits to the ones here. When both have the same habit, the newer change wins, so nothing you did later is lost.</p>
+    <p class="status" id="backup-status" role="status"></p>
+    <div class="row end">
+      <button type="button" class="btn" id="backup-close">Close</button>
     </div>
   </dialog>
 

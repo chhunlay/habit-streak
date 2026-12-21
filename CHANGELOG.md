@@ -4,6 +4,45 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.15.0 - 2026-12-21
+
+### Added
+- App icon badge: when the app is installed, its icon shows how many habits
+  are still left today, and clears once they're all done. Habits not due
+  today, weekly goals already met and quit habits don't count. Works where
+  the browser supports badges (Chrome and Edge, and iPhone or iPad on
+  iOS 16.4+ with notifications allowed).
+
+## 0.14.0 - 2026-12-21
+
+### Added
+- Quit habits: choose **Quit a habit** in the editor for something to stop,
+  like smoking. Tap **I slipped today** only on a day you slip; the card
+  shows the days clean, your best clean run and slips in the last 30 days,
+  with clean days in the habit's colour and slips in black. Until you slip,
+  the habit counts as done today, and the weekly review scores clean days.
+- Google Sheets sync keeps the type in a new `kind` column of `habits`. If
+  you sync, paste the new `apps-script/Code.gs` and deploy a new version.
+
+## 0.13.0 - 2026-12-21
+
+### Added
+- Count habits: give a habit a daily amount, e.g. 8 glasses of water. The card
+  shows a − 3/8 glasses + counter; the day is done when you reach the amount,
+  and a partly done day shows lighter in the 7-day row. Tapping a past day
+  fills it to the amount or clears it.
+- Google Sheets sync keeps the amount in new `target` and `unit` columns of
+  `habits` and a `count` column of `checkins`. If you sync, paste the new
+  `apps-script/Code.gs` and deploy a new version.
+
+## 0.12.0 - 2026-12-21
+
+### Added
+- Backup and restore: tap **Backup** to download a file with every habit,
+  check-in and note, and restore it on this or any other device. Restoring
+  adds to what's there and the newer change wins, so it never undoes later
+  work. Restored rows also go to Google Sheets sync if it is set up.
+
 ## 0.11.2 - 2026-12-21
 
 ### Changed
