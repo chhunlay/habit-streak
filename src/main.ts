@@ -1,6 +1,6 @@
 import './styles.css';
 import { formatDay, todayKey } from './dates';
-import { COLORS, esc } from './html';
+import { COLORS } from './html';
 import * as storage from './storage';
 import { createAppsScriptBackend } from './sync/appsScript';
 import { createSyncEngine } from './sync/engine';
@@ -37,7 +37,8 @@ function render(): void {
 
   // Header tally
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  $('today').innerHTML = `${esc(date)} · <b>${doneToday} of ${list.length}</b> done today`;
+  $('today').textContent = date;
+  $('score').textContent = `${doneToday}/${list.length}`;
 
   // Habit cards, heatmaps scrolled to the latest weeks
   $('list').innerHTML = list.length
@@ -177,7 +178,8 @@ function bindEvents(): void {
 
   $('list').addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
-    const cell = t.closest<HTMLElement>('.cell[data-day]');
+    // Heatmap cells and the 7-day row both carry data-habit and data-day
+    const cell = t.closest<HTMLElement>('[data-habit][data-day]');
     const check = t.closest<HTMLElement>('[data-today]');
     const editBtn = t.closest<HTMLElement>('[data-edit]');
 
