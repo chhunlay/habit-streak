@@ -13,7 +13,7 @@ const TABS = {
     // New columns go at the end, so a Sheet made by an older script keeps its data in place
     cols: [
       'id', 'name', 'color', 'position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt',
-      'minimum', 'schedule', 'perWeek', 'paused', 'target', 'unit',
+      'minimum', 'schedule', 'perWeek', 'paused', 'target', 'unit', 'kind',
     ],
     key: (r) => r.id,
   },
@@ -24,7 +24,7 @@ const TABS = {
 };
 const NUMBER_COLS = ['position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt', 'perWeek', 'target', 'count'];
 // Text an older app version doesn't send: stored as an empty cell
-const OPTIONAL_TEXT = ['minimum', 'schedule', 'paused', 'note', 'unit'];
+const OPTIONAL_TEXT = ['minimum', 'schedule', 'paused', 'note', 'unit', 'kind'];
 
 /** Opening the link in a browser shows this, so you can check the deployment works. */
 function doGet() {
