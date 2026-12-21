@@ -1,5 +1,5 @@
 import { addDays, fromKey, toKey } from './dates';
-import { currentStreak, MILESTONES, type Neutral, WEEK_MILESTONES, weeklyStats } from './streaks';
+import { currentStreak, MILESTONES, type Neutral, quitStats, WEEK_MILESTONES, weeklyStats } from './streaks';
 import type { Habit } from './types';
 
 // A habit's schedule is a string of weekday digits as Date.getDay() numbers
@@ -94,6 +94,9 @@ export function pausedFor(habit: Pick<Habit, 'paused'>): Neutral {
  * days for a daily habit, weeks for one with a weekly goal.
  */
 export function streakOf(habit: Habit, days: Set<string>, today: string): { current: number; milestones: number[] } {
+  if (habit.kind === 'quit') {
+    return { current: quitStats(days, toKey(new Date(habit.createdAt)), today).current, milestones: MILESTONES };
+  }
   if (habit.perWeek) return { current: weeklyStats(days, today, habit.perWeek, pausedFor(habit)).current, milestones: WEEK_MILESTONES };
   return { current: currentStreak(days, today, undefined, neutralFor(habit)), milestones: MILESTONES };
 }

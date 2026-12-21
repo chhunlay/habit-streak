@@ -25,6 +25,7 @@ export function renderHeatmap(
   today: string,
   off: Neutral = () => false,
   notes: Map<string, string> = new Map(),
+  slips: Set<string> = new Set(),
 ): string {
   const start = addDays(startOfWeek(fromKey(today)), -(WEEKS - 1) * 7);
   let cells = '';
@@ -49,10 +50,11 @@ export function renderHeatmap(
       const lv = levels.get(key);
       const isRest = !lv && rest.has(key);
       const isOff = !lv && !isRest && !future && off(key);
-      const cls = ['cell', lv ? `l${lv.level}` : '', isRest ? 'rest' : '', isOff ? 'off' : '', key === today ? 'today' : '', future ? 'future' : '']
+      const isSlip = slips.has(key);
+      const cls = ['cell', lv ? `l${lv.level}` : '', isRest ? 'rest' : '', isOff ? 'off' : '', isSlip ? 'slip' : '', key === today ? 'today' : '', future ? 'future' : '']
         .filter(Boolean)
         .join(' ');
-      const label = `${formatDay(key)}: ${lv ? `done, day ${lv.run} of a streak` : isRest ? 'rest day' : isOff ? 'not due' : 'not done'}${notes.has(key) ? `. Note: ${notes.get(key)}` : ''}`;
+      const label = `${formatDay(key)}: ${isSlip ? 'slipped' : lv ? `done, day ${lv.run} of a streak` : isRest ? 'rest day' : isOff ? 'not due' : 'not done'}${notes.has(key) ? `. Note: ${notes.get(key)}` : ''}`;
       cells +=
         `<button type="button" class="${cls}" style="grid-column:${col};grid-row:${d + 2}"` +
         ` data-habit="${esc(habitId)}" data-day="${key}" title="${esc(label)}" aria-label="${esc(label)}"` +

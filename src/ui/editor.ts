@@ -14,6 +14,8 @@ export interface EditorResult {
   /** Daily amount for a count habit (2-999); undefined for a yes/no habit. */
   target?: number;
   unit?: string;
+  /** "quit" for a habit to stop; undefined for one to build. */
+  kind?: 'quit';
 }
 
 type Freq = 'daily' | 'days' | 'weekly';
@@ -39,6 +41,20 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 let actions: EditorActions | null = null;
 let picked = COLORS[0];
 let freq: Freq = 'daily';
+let kind: 'build' | 'quit' = 'build';
+
+const KIND_NOTES = {
+  build: 'Something to do: tap it done each day.',
+  quit: 'Something to stop, like smoking: tap only on a day you slip. Your streak counts the days in between.',
+};
+
+function paintKind(): void {
+  for (const b of $('kind').querySelectorAll<HTMLElement>('[data-kind]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
+  }
+  $('build-only').hidden = kind === 'quit';
+  $('kind-note').textContent = KIND_NOTES[kind];
+}
 let dueDays = new Set<string>();
 
 function paintFreq(): void {
@@ -78,6 +94,8 @@ export function openEditor(habit: Habit | null, defaultColor: string, handlers: 
   $<HTMLInputElement>('habit-min').value = habit?.minimum ?? '';
   $<HTMLInputElement>('habit-target').value = habit?.target ? String(habit.target) : '';
   $<HTMLInputElement>('habit-unit').value = habit?.unit ?? '';
+  kind = habit?.kind === 'quit' ? 'quit' : 'build';
+  paintKind();
   freq = habit?.perWeek ? 'weekly' : habit?.schedule ? 'days' : 'daily';
   dueDays = new Set((habit?.schedule ?? '12345').split(''));
   $<HTMLSelectElement>('per-week').value = String(habit?.perWeek ?? 3);
@@ -104,6 +122,14 @@ export function initEditor(): void {
     for (const b of $('swatches').children) {
       b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.color === picked));
     }
+  });
+
+  // Build or quit
+  $('kind').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-kind]');
+    if (!b) return;
+    kind = b.dataset.kind as 'build' | 'quit';
+    paintKind();
   });
 
   // How often: every day, set days, or a weekly goal
@@ -136,7 +162,9 @@ export function initEditor(): void {
     const amount = Math.min(999, Math.round(Number($<HTMLInputElement>('habit-target').value)));
     const target = amount >= 2 ? amount : undefined;
     const unit = (target && $<HTMLInputElement>('habit-unit').value.trim()) || undefined;
-    actions?.onSave({ name, color: picked, minimum, schedule, perWeek, target, unit });
+    // A habit to quit has no schedule, amount or bad-day version
+    if (kind === 'quit') actions?.onSave({ name, color: picked, minimum: '', kind: 'quit' });
+    else actions?.onSave({ name, color: picked, minimum, schedule, perWeek, target, unit });
   });
   $('delete-habit').addEventListener('click', () => {
     dialog.close();

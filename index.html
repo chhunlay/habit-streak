@@ -51,6 +51,15 @@
         <input type="text" id="habit-name" maxlength="60" placeholder="Read 20 minutes" required autocomplete="off">
       </div>
       <div class="field">
+        <span class="label" id="kind-label">Type</span>
+        <div class="seg freq" id="kind" role="group" aria-labelledby="kind-label">
+          <button type="button" data-kind="build">Build a habit</button>
+          <button type="button" data-kind="quit">Quit a habit</button>
+        </div>
+        <p class="field-note" id="kind-note"></p>
+      </div>
+      <div id="build-only">
+      <div class="field">
         <label for="habit-min">On a bad day, at least <span class="opt">(optional)</span></label>
         <input type="text" id="habit-min" maxlength="60" placeholder="1 page" autocomplete="off" aria-describedby="habit-min-note">
         <p class="field-note" id="habit-min-note">The smallest version that still counts, for days you're tired or busy.</p>
@@ -79,6 +88,7 @@
           times a week, any days
         </label>
         <p class="field-note" id="freq-note"></p>
+      </div>
       </div>
       <div class="field">
         <span class="label" id="color-label">Colour</span>

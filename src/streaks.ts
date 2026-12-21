@@ -249,3 +249,43 @@ export function weeklyStats(days: Set<string>, today: string, perWeek: number, p
     total: days.size,
   };
 }
+
+export interface QuitStats {
+  /** Whole clean days since the last slip (or the start); today counts once it's over. */
+  current: number;
+  best: number;
+  /** Slips in the last 30 days, today included. */
+  slips30: number;
+  /** Clean days from the start up to yesterday, for the heatmap. */
+  clean: Set<string>;
+}
+
+const daysBetween = (from: string, to: string) => Math.round((fromKey(to).getTime() - fromKey(from).getTime()) / 864e5);
+
+/**
+ * Stats for a habit to quit, where each check-in is a day you slipped.
+ *
+ * The clean run starts on the habit's first day, or the day after the last
+ * slip, and counts whole days: 0 on the first day and on a slip day.
+ *
+ * @param {Set<string>} slips Days you slipped.
+ * @param {string} start The day the habit was added.
+ * @param {string} today Today's key.
+ * @returns {QuitStats} Current and best clean runs, recent slips and the clean days.
+ */
+export function quitStats(slips: Set<string>, start: string, today: string): QuitStats {
+  const sorted = [...slips].filter((d) => d <= today).sort();
+  const begin = sorted[0] && sorted[0] < start ? sorted[0] : start;
+  const last = sorted[sorted.length - 1];
+  const current = Math.max(0, daysBetween(last ? shift(last, 1) : begin, today));
+
+  let best = current;
+  if (sorted.length) best = Math.max(best, daysBetween(begin, sorted[0]));
+  for (let i = 1; i < sorted.length; i++) best = Math.max(best, daysBetween(sorted[i - 1], sorted[i]) - 1);
+
+  const from = shift(today, -29);
+  const clean = new Set<string>();
+  for (let d = begin; d < today; d = shift(d, 1)) if (!slips.has(d)) clean.add(d);
+
+  return { current, best, slips30: sorted.filter((d) => d >= from).length, clean };
+}

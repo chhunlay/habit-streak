@@ -95,6 +95,10 @@ header .btn.primary { background: light-dark(#111111, var(--accent)); color: lig
 .day.on { background: var(--c); color: #fff; }
 .day.td { border-color: var(--ink); }
 /* Some of a count habit's amount done */
+.day.slip, .cell.slip { background: var(--ink); color: var(--bg); }
+.check.slip-btn { border-color: var(--danger); color: var(--danger); }
+.check.slip-btn[aria-pressed='true'] { background: var(--danger); color: #fff; }
+#build-only[hidden] { display: none; }
 .day.part { background: color-mix(in srgb, var(--c) 28%, var(--soft)); }
 .day { position: relative; }
 /* A dot marks a day with a note */
