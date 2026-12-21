@@ -10,7 +10,7 @@ export function applyTheme(theme: Theme): void {
     b.setAttribute('aria-pressed', String(b.dataset.themeChoice === theme));
   }
 
-  // Match the phone's status bar to the page
-  const bg = getComputedStyle(document.body).backgroundColor;
+  // Match the phone's status bar to the header band
+  const bg = getComputedStyle(document.querySelector('header') ?? document.body).backgroundColor;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
 }
