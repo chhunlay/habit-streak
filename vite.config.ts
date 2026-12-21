@@ -27,7 +27,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
-        // Keep the Figtree font for offline use. Sync is a POST, which the worker never caches.
+        // Keep the Space Grotesk and Inter fonts for offline use. Sync is a POST, which the worker never caches.
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com',
