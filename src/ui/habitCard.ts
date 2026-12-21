@@ -1,7 +1,10 @@
+import { addDays, formatDay, fromKey, toKey } from '../dates';
 import { esc, safeColor } from '../html';
 import { dayLevels, habitStats } from '../streaks';
 import type { Habit } from '../types';
 import { renderHeatmap } from './heatmap';
+
+const MILESTONES = [7, 30, 100, 365, 1000];
 
 const FLAME =
   '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 8 ' +
@@ -14,29 +17,59 @@ const PENCIL =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
   'stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 
+/** The last 7 days as tappable buttons, today last. */
+function renderWeek(habitId: string, days: Set<string>, today: string): string {
+  let out = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = addDays(fromKey(today), -i);
+    const key = toKey(d);
+    const on = days.has(key);
+    const name = i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' });
+    out +=
+      `<button type="button" class="day${on ? ' on' : ''}${i === 0 ? ' td' : ''}" data-habit="${habitId}"` +
+      ` data-day="${key}" aria-pressed="${on}" aria-label="${esc(formatDay(key))}">` +
+      `<span>${esc(name)}</span><b>${d.getDate()}</b></button>`;
+  }
+  return `<div class="week">${out}</div>`;
+}
+
+/** Progress from the last milestone reached (or 0) to the next one. */
+function renderMilestone(current: number): string {
+  const next = MILESTONES.find((m) => m > current) ?? Math.ceil((current + 1) / 1000) * 1000;
+  const prev = [...MILESTONES].reverse().find((m) => m <= current) ?? 0;
+  const pct = ((current - prev) / (next - prev)) * 100;
+  const left = next - current;
+  return `<div class="ms"><div class="bar"><i style="width:${pct}%"></i></div>
+    <span>${left} ${left === 1 ? 'day' : 'days'} to the ${next}-day milestone</span></div>`;
+}
+
 export function renderCard(habit: Habit, days: Set<string>, today: string): string {
   const stats = habitStats(days, today);
   const done = days.has(today);
   const id = esc(habit.id);
 
-  return `<article class="card" style="--c:${safeColor(habit.color)}">
+  return `<article class="card${done ? ' done' : ''}" style="--c:${safeColor(habit.color)}">
   <div class="top">
     <span class="dot"></span>
     <h2 class="name">${esc(habit.name)}</h2>
-    <button type="button" class="check" data-today="${id}" aria-pressed="${done}">
-      ${TICK}${done ? 'Done today' : 'Mark today'}
-    </button>
     <button type="button" class="icon-btn" data-edit="${id}" aria-label="Edit ${esc(habit.name)}">${PENCIL}</button>
   </div>
-  <div class="stats">
-    <div class="stat"><b>${stats.current ? FLAME : ''}${stats.current}</b><span>Current streak</span></div>
-    <div class="stat"><b>${stats.best}</b><span>Best streak</span></div>
-    <div class="stat"><b>${stats.last30}<small>/30</small></b><span>Last 30 days</span></div>
+  <div class="nums">
+    <div class="big"><b>${stats.current ? FLAME : ''}${stats.current}</b><span>day streak</span></div>
+    <div class="side">
+      <div><b>${stats.best}</b> best</div>
+      <div><b>${stats.last30}</b>/30 last 30 days</div>
+      <div><b>${stats.total}</b> ${stats.total === 1 ? 'day' : 'days'} in total</div>
+    </div>
   </div>
+  ${renderWeek(id, days, today)}
+  ${renderMilestone(stats.current)}
   ${renderHeatmap(habit.id, dayLevels(days), today)}
   <div class="foot">
-    <span>${stats.total} ${stats.total === 1 ? 'day' : 'days'} done in total</span>
     <span class="legend">Day 1 <i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i> Day 7+</span>
   </div>
+  <button type="button" class="check" data-today="${id}" aria-pressed="${done}">
+    ${TICK}${done ? 'Done today' : 'Mark done today'}
+  </button>
 </article>`;
 }
