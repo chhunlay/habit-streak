@@ -36,6 +36,7 @@
           <button type="button" data-theme-choice="dark">Dark</button>
         </div>
         <button type="button" class="btn" id="review-btn">Review</button>
+        <button type="button" class="btn" id="backup-btn">Backup</button>
         <button type="button" class="btn primary" id="add">+ New habit</button>
       </div>
     </header>
@@ -117,6 +118,22 @@
     <div id="review-body"></div>
     <div class="row end">
       <button type="button" class="btn primary" id="review-close">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="backup-dialog" aria-labelledby="backup-title">
+    <h2 id="backup-title">Backup</h2>
+    <p class="note">Save every habit, check-in and note to a file, and restore it on this or any other device.</p>
+    <div class="backup-actions">
+      <button type="button" class="btn primary" id="backup-download">Download backup</button>
+      <label class="btn file-btn">Restore from a file
+        <input type="file" id="backup-file" accept=".json,application/json">
+      </label>
+    </div>
+    <p class="field-note">Restoring adds the file’s habits to the ones here. When both have the same habit, the newer change wins, so nothing you did later is lost.</p>
+    <p class="status" id="backup-status" role="status"></p>
+    <div class="row end">
+      <button type="button" class="btn" id="backup-close">Close</button>
     </div>
   </dialog>
 

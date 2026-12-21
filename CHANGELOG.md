@@ -4,6 +4,14 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.12.0 - 2026-12-21
+
+### Added
+- Backup and restore: tap **Backup** to download a file with every habit,
+  check-in and note, and restore it on this or any other device. Restoring
+  adds to what's there and the newer change wins, so it never undoes later
+  work. Restored rows also go to Google Sheets sync if it is set up.
+
 ## 0.11.2 - 2026-12-21
 
 ### Changed

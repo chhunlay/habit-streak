@@ -134,3 +134,22 @@ describe('day notes', () => {
     expect((await storage.getOutbox()).map((e) => e.id)).toEqual(['c:a:2026-12-06']);
   });
 });
+
+describe('restore from a backup', () => {
+  it('adds new rows, keeps newer local ones and queues them for sync', async () => {
+    await storage.saveHabit(habit('a', 50, 'local newer'));
+    const sent = await storage.getOutbox();
+    await storage.clearOutbox(sent);
+
+    const applied = await storage.importRows(
+      [habit('a', 20, 'backup older'), habit('b', 20, 'from backup')],
+      [{ habitId: 'b', day: '2026-12-06', updatedAt: 20 }],
+    );
+
+    expect(applied.habits.map((h) => h.name)).toEqual(['from backup']);
+    expect(applied.checkins).toHaveLength(1);
+    const names = (await storage.loadAll()).habits.map((h) => h.name).sort();
+    expect(names).toEqual(['from backup', 'local newer']);
+    expect((await storage.getOutbox()).map((e) => e.id).sort()).toEqual(['c:b:2026-12-06', 'h:b']);
+  });
+});

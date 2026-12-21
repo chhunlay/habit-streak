@@ -11,6 +11,8 @@ import { celebrate, initCelebrate } from './ui/celebrate';
 import { initEditor, openEditor } from './ui/editor';
 import { initNotes, openNotes } from './ui/noteDialog';
 import { initReview, openReview } from './ui/reviewDialog';
+import { initBackup, openBackup } from './ui/backupDialog';
+import { backupFileName, makeBackup, parseBackup } from './backup';
 import { reviewHabit } from './review';
 import { renderCard, renderPausedCard } from './ui/habitCard';
 import { applyTheme } from './ui/settings';
@@ -239,6 +241,7 @@ async function setTheme(theme: Theme): Promise<void> {
 // === Events === //
 function bindEvents(): void {
   $('add').addEventListener('click', () => edit(null));
+  $('backup-btn').addEventListener('click', openBackup);
   $('review-btn').addEventListener('click', () => {
     const today = todayKey();
     const active = visible().filter((h) => !isPausedNow(h.paused));
@@ -297,6 +300,29 @@ async function start(): Promise<void> {
   initCelebrate();
   initNotes();
   initReview();
+  initBackup({
+    makeFile: async () => {
+      const data = await storage.loadAll();
+      return { name: backupFileName(todayKey()), text: JSON.stringify(makeBackup(data.habits, data.checkins), null, 1) };
+    },
+    restore: async (text) => {
+      const parsed = parseBackup(text);
+      if (!parsed.ok) return parsed.error;
+      const applied = await storage.importRows(parsed.habits, parsed.checkins);
+      applyRemote(applied.habits, applied.checkins);
+      sync.changed();
+      const written = applied.habits.length + applied.checkins.length;
+      const habitsAdded = applied.habits.filter((h) => !h.deletedAt).length;
+      const parts = written
+        ? [`Restored ${habitsAdded} ${habitsAdded === 1 ? 'habit' : 'habits'} and ${applied.checkins.length} check-ins.`]
+        : ['Everything in this file is already on this device.'];
+      if (written && written < parsed.habits.length + parsed.checkins.length) {
+        parts.push('Rows already up to date here were left as they are.');
+      }
+      if (parsed.skipped) parts.push(`${parsed.skipped} damaged rows were skipped.`);
+      return parts.join(' ');
+    },
+  });
   bindEvents();
 
   // Load saved data

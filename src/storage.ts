@@ -173,6 +173,40 @@ export async function applyRemote(
   return applied;
 }
 
+/**
+ * Restore rows from a backup file.
+ *
+ * Like a pull from the Sheet, the newer copy of a row wins, so a restore
+ * never undoes a later change made on this device. Unlike a pull, the rows
+ * written are queued for sync, so other devices get them too.
+ *
+ * @param {Habit[]} habits Habits from the backup.
+ * @param {CheckIn[]} checkins Check-ins from the backup.
+ * @returns {{ habits: Habit[]; checkins: CheckIn[] }} Only the rows that were written, for updating the screen.
+ */
+export async function importRows(
+  habits: Habit[],
+  checkins: CheckIn[],
+): Promise<{ habits: Habit[]; checkins: CheckIn[] }> {
+  const tx = (await db()).transaction(['habits', 'checkins', 'outbox'], 'readwrite');
+  const applied = { habits: [] as Habit[], checkins: [] as CheckIn[] };
+  for (const h of habits) {
+    if (!isNewer(await tx.objectStore('habits').get(h.id), h)) continue;
+    await tx.objectStore('habits').put(h);
+    await tx.objectStore('outbox').put({ id: habitKey(h.id), habit: h }, habitKey(h.id));
+    applied.habits.push(h);
+  }
+  for (const c of checkins) {
+    if (!isNewer(await tx.objectStore('checkins').get([c.habitId, c.day]), c)) continue;
+    const id = checkinKey(c.habitId, c.day);
+    await tx.objectStore('checkins').put(c);
+    await tx.objectStore('outbox').put({ id, checkin: c }, id);
+    applied.checkins.push(c);
+  }
+  await tx.done;
+  return applied;
+}
+
 export async function loadSyncSettings(): Promise<SyncSettings | null> {
   return ((await (await db()).get('settings', 'sync')) as SyncSettings | undefined) ?? null;
 }

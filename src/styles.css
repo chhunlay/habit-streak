@@ -144,6 +144,12 @@ header .btn.primary { background: light-dark(#111111, var(--accent)); color: lig
 
 /* Editor dialog */
 dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); padding: 20px; width: min(440px, calc(100vw - 32px)); }
+.backup-actions { display: grid; gap: 8px; margin: 0 0 10px; }
+.file-btn { display: grid; place-items: center; margin: 0; font-weight: 600; text-align: center; }
+.file-btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+#backup-status { margin: 12px 0; }
+#backup-status:empty { display: none; }
 dialog.wide { width: min(640px, calc(100vw - 32px)); }
 
 /* Weekly review */
