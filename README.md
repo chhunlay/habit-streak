@@ -60,6 +60,7 @@ New versions install themselves: the app updates the next time you open it.
 | **One-tap check-in** | Mark a habit done for today with a single tap |
 | **Year heatmap per habit** | 53 weeks at a glance; the colour deepens the longer your streak runs |
 | **Bad-day version** | Give a habit a smallest version that still counts ("at least 1 page"), shown on its card for tired days |
+| **Set days or a weekly goal** | Due only on some days ("Mon–Fri"), or a goal like "Gym 3× a week" whose streak counts weeks |
 | **Milestone celebration** | Confetti and a cheer when a streak reaches 7, 30, 100, 365 or 1000 days |
 | **Streak stats** | Current streak, best streak, last 30 days and total days for every habit |
 | **Fix any day** | Forgot yesterday? Tap that day in the heatmap to mark it |
@@ -77,6 +78,8 @@ New versions install themselves: the app updates the next time you open it.
 | **Current streak** | Days in a row you've done the habit. If today isn't done yet, your streak is safe until midnight. |
 | **Rest days** | Each habit gets 2 a month. A single missed day between two done days is covered (striped on the card), so one slip doesn't reset your streak. Two missed days in a row still end it. |
 | **Don't miss twice** | The day after a miss, the card shows an orange warning until you mark today |
+| **Set days** | Days a habit isn't due are faded and never break its streak |
+| **Weekly goal** | The streak counts weeks (starting Sunday) that reach the goal; the card warns when only just enough days are left |
 | **Best streak** | Your longest run ever, rest days included |
 | **Last 30 days** | How many of the past 30 days you showed up, e.g. 21/30 |
 | **Heatmap shade** | Day 1 is light; day 7 and beyond is full colour |
@@ -112,7 +115,7 @@ Do step 7 on each phone or computer. The Sheet gets two tabs, `habits` and `chec
 | **Same habit changed on two devices** | The latest change wins |
 | **Delete a habit** | It's removed everywhere; the Sheet keeps a row marked deleted |
 | **Your secret key** | Without it, the script refuses to read or write anything. Keep the link and key private |
-| **Updating from an older version?** | Paste the new [`apps-script/Code.gs`](apps-script/Code.gs) over the old code, then deploy a **New version** (next row). The `habits` tab gets a `minimum` column for bad-day versions; your rows stay as they are |
+| **Updating from an older version?** | Paste the new [`apps-script/Code.gs`](apps-script/Code.gs) over the old code, then deploy a **New version** (next row). The `habits` tab gets new columns at the end (`minimum`, `schedule`, `perWeek`, `paused`); your rows stay as they are |
 | **Changed the script?** | Deploy → Manage deployments → edit → Version: **New version**, so the same link keeps working |
 | **Stop syncing** | Sync → **Disconnect**. Your habits stay on the device |
 | **"Couldn't reach the script"** | Check the link ends in `/exec` and the deployment's **Who has access** is **Anyone** |
