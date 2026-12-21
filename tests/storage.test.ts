@@ -102,3 +102,35 @@ describe('sync settings', () => {
     expect((await storage.loadAll()).settings.theme).toBe('dark');
   });
 });
+
+describe('day notes', () => {
+  const row = async (day: string) => (await storage.loadAll()).checkins.find((c) => c.day === day);
+
+  it('keeps a note on a day that is not done', async () => {
+    await storage.setNote('a', '2026-12-06', 'Sick in bed');
+    expect(await row('2026-12-06')).toMatchObject({ note: 'Sick in bed', deleted: true });
+  });
+
+  it('keeps a note on a done day as done', async () => {
+    await storage.setCheckIn('a', '2026-12-06', true);
+    await storage.setNote('a', '2026-12-06', 'Felt great');
+    const r = await row('2026-12-06');
+    expect(r?.note).toBe('Felt great');
+    expect(r?.deleted).toBeUndefined();
+  });
+
+  it('keeps the note when the day is marked or unmarked', async () => {
+    await storage.setNote('a', '2026-12-06', 'Late start');
+    await storage.setCheckIn('a', '2026-12-06', true);
+    expect((await row('2026-12-06'))?.note).toBe('Late start');
+    await storage.setCheckIn('a', '2026-12-06', false);
+    expect((await row('2026-12-06'))?.note).toBe('Late start');
+  });
+
+  it('removes a note saved empty and queues it for sync', async () => {
+    await storage.setNote('a', '2026-12-06', 'Oops');
+    await storage.setNote('a', '2026-12-06', '');
+    expect((await row('2026-12-06'))?.note).toBeUndefined();
+    expect((await storage.getOutbox()).map((e) => e.id)).toEqual(['c:a:2026-12-06']);
+  });
+});

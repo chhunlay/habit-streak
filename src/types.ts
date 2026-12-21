@@ -2,6 +2,14 @@ export interface Habit {
   id: string;
   name: string;
   color: string;
+  /** The smallest version that still counts on a bad day, e.g. "1 page". */
+  minimum?: string;
+  /** Weekday digits the habit is due on, 0 = Sunday ("12345" = Mon-Fri); missing = every day. */
+  schedule?: string;
+  /** A weekly goal ("3 times a week") instead of a daily habit; 1-7. */
+  perWeek?: number;
+  /** Pause ranges "from..to" joined by ";", the last one open ("from..") while paused. */
+  paused?: string;
   position: number;
   createdAt: number;
   updatedAt: number;
@@ -15,6 +23,8 @@ export interface CheckIn {
   day: string;
   updatedAt: number;
   deleted?: boolean;
+  /** A note on the day, kept whether or not the day is done. */
+  note?: string;
 }
 
 export type Theme = 'auto' | 'light' | 'dark';

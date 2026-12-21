@@ -26,7 +26,7 @@ No account, no ads, no sign-up. Your data stays on your device.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png">
-    <img src="docs/screenshots/desktop-light.png" alt="Habit Streaks with three habits and their year heatmaps" width="640">
+    <img src="docs/screenshots/desktop-light.png" alt="Habit Streaks with a daily, a Mon–Fri and a 3× a week habit, each with its streak, last 7 days and heatmap" width="640">
   </picture>
   &nbsp;
   <picture>
@@ -59,6 +59,12 @@ New versions install themselves: the app updates the next time you open it.
 |---|---|
 | **One-tap check-in** | Mark a habit done for today with a single tap |
 | **Year heatmap per habit** | 53 weeks at a glance; the colour deepens the longer your streak runs |
+| **Bad-day version** | Give a habit a smallest version that still counts ("at least 1 page"), shown on its card for tired days |
+| **Set days or a weekly goal** | Due only on some days ("Mon–Fri"), or a goal like "Gym 3× a week" whose streak counts weeks |
+| **Pause a habit** | Travelling or sick? Pause it from the editor: it moves to a Paused section and its streak waits for you |
+| **Notes on a day** | Tap the speech bubble to write why a day went well or why you missed it; days with a note get a dot |
+| **Milestone celebration** | Confetti and a cheer when a streak reaches 7, 30, 100, 365 or 1000 days |
+| **Weekly review** | Tap **Review**: this week against last week for every habit, your best and hardest weekday, and the week's notes |
 | **Streak stats** | Current streak, best streak, last 30 days and total days for every habit |
 | **Fix any day** | Forgot yesterday? Tap that day in the heatmap to mark it |
 | **Your colours** | 8 ready-made colours or any colour you like, per habit |
@@ -73,7 +79,12 @@ New versions install themselves: the app updates the next time you open it.
 | | |
 |---|---|
 | **Current streak** | Days in a row you've done the habit. If today isn't done yet, your streak is safe until midnight. |
-| **Best streak** | Your longest run ever |
+| **Rest days** | Each habit gets 2 a month. A single missed day between two done days is covered (striped on the card), so one slip doesn't reset your streak. Two missed days in a row still end it. |
+| **Don't miss twice** | The day after a miss, the card shows an orange warning until you mark today |
+| **Set days** | Days a habit isn't due are faded and never break its streak |
+| **Weekly goal** | The streak counts weeks (starting Sunday) that reach the goal; the card warns when only just enough days are left |
+| **Paused days** | Don't count and never break the streak; resume and carry on where you left off |
+| **Best streak** | Your longest run ever, rest days included |
 | **Last 30 days** | How many of the past 30 days you showed up, e.g. 21/30 |
 | **Heatmap shade** | Day 1 is light; day 7 and beyond is full colour |
 | **Your time zone** | Days follow your phone's clock, so a late-night check-in counts for that day |
@@ -108,6 +119,7 @@ Do step 7 on each phone or computer. The Sheet gets two tabs, `habits` and `chec
 | **Same habit changed on two devices** | The latest change wins |
 | **Delete a habit** | It's removed everywhere; the Sheet keeps a row marked deleted |
 | **Your secret key** | Without it, the script refuses to read or write anything. Keep the link and key private |
+| **Updating from an older version?** | Paste the new [`apps-script/Code.gs`](apps-script/Code.gs) over the old code, then deploy a **New version** (next row). The `habits` tab gets new columns at the end (`minimum`, `schedule`, `perWeek`, `paused`); and the `checkins` tab gets a `note` column; your rows stay as they are |
 | **Changed the script?** | Deploy → Manage deployments → edit → Version: **New version**, so the same link keeps working |
 | **Stop syncing** | Sync → **Disconnect**. Your habits stay on the device |
 | **"Couldn't reach the script"** | Check the link ends in `/exec` and the deployment's **Who has access** is **Anyone** |
@@ -129,6 +141,10 @@ or deleting the app, removes the copy on that device.
 | Backup and sync with your own Google Sheet | ✅ Available |
 | Install to your Home Screen and use offline | ✅ Available |
 | Hosted version you can open from any phone | ✅ Available |
+| Rest days and the "don't miss twice" warning | ✅ Available |
+| Bad-day version and milestone celebrations | ✅ Available |
+| Set days, weekly goals and pausing a habit | ✅ Available |
+| Notes on a day and a weekly review | ✅ Available |
 | Sign in with Google, so anyone can sync without setup | Planned |
 
 ## Development

@@ -13,14 +13,17 @@
   <title>Habit Streaks</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 </head>
 <body>
   <main>
     <header>
-      <div>
-        <h1>Habit streaks</h1>
-        <p class="today" id="today">Loading…</p>
+      <div class="head">
+        <div>
+          <p class="today" id="today">Loading…</p>
+          <h1>Habit streaks</h1>
+        </div>
+        <div class="score"><b id="score">0/0</b><span>done today</span></div>
       </div>
       <div class="tools">
         <button type="button" class="btn sync-btn" id="sync" data-state="off" aria-haspopup="dialog" aria-label="Sync: Not set up">
@@ -32,6 +35,7 @@
           <button type="button" data-theme-choice="light">Light</button>
           <button type="button" data-theme-choice="dark">Dark</button>
         </div>
+        <button type="button" class="btn" id="review-btn">Review</button>
         <button type="button" class="btn primary" id="add">+ New habit</button>
       </div>
     </header>
@@ -46,6 +50,28 @@
         <input type="text" id="habit-name" maxlength="60" placeholder="Read 20 minutes" required autocomplete="off">
       </div>
       <div class="field">
+        <label for="habit-min">On a bad day, at least <span class="opt">(optional)</span></label>
+        <input type="text" id="habit-min" maxlength="60" placeholder="1 page" autocomplete="off" aria-describedby="habit-min-note">
+        <p class="field-note" id="habit-min-note">The smallest version that still counts, for days you're tired or busy.</p>
+      </div>
+      <div class="field">
+        <span class="label" id="freq-label">How often</span>
+        <div class="seg freq" id="freq" role="group" aria-labelledby="freq-label">
+          <button type="button" data-freq="daily">Every day</button>
+          <button type="button" data-freq="days">Set days</button>
+          <button type="button" data-freq="weekly">Per week</button>
+        </div>
+        <div class="weekdays" id="weekdays" role="group" aria-label="Days the habit is due"></div>
+        <label class="per-week" id="per-week-row">
+          <select id="per-week">
+            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+            <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+          </select>
+          times a week, any days
+        </label>
+        <p class="field-note" id="freq-note"></p>
+      </div>
+      <div class="field">
         <span class="label" id="color-label">Colour</span>
         <div class="swatches" id="swatches" role="group" aria-labelledby="color-label"></div>
         <label class="custom"><input type="color" id="habit-color"> Or pick any colour</label>
@@ -56,6 +82,7 @@
           <button type="button" class="btn" id="move-up">Move up</button>
           <button type="button" class="btn" id="move-down">Move down</button>
           <span class="spacer"></span>
+          <button type="button" class="btn" id="pause-habit">Pause</button>
           <button type="button" class="btn danger" id="delete-habit">Delete</button>
         </div>
       </div>
@@ -64,6 +91,33 @@
         <button type="submit" class="btn primary">Save</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="note-dialog" aria-labelledby="note-title">
+    <form id="note-form">
+      <h2 id="note-title">Note</h2>
+      <p class="note" id="note-habit"></p>
+      <div class="field">
+        <label for="note-day">Day</label>
+        <select id="note-day"></select>
+      </div>
+      <div class="field">
+        <label for="note-text">What happened?</label>
+        <textarea id="note-text" maxlength="300" rows="4" placeholder="e.g. Tired after work, did the bad-day version"></textarea>
+        <p class="field-note">Leave it empty to remove the note.</p>
+      </div>
+      <div class="row end">
+        <button type="button" class="btn" id="note-cancel">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="review-dialog" class="wide" aria-labelledby="review-title">
+    <div id="review-body"></div>
+    <div class="row end">
+      <button type="button" class="btn primary" id="review-close">Close</button>
+    </div>
   </dialog>
 
   <dialog id="sync-dialog" aria-labelledby="sync-title">
@@ -91,6 +145,17 @@
       </div>
     </form>
   </dialog>
+
+  <div class="celebrate" id="celebrate" role="status" hidden>
+    <div class="cel-card">
+      <div class="burst" aria-hidden="true"></div>
+      <b id="cel-num"></b>
+      <p class="cel-title" id="cel-unit">day streak!</p>
+      <p class="cel-name" id="cel-name"></p>
+      <p class="cel-text" id="cel-text"></p>
+      <button type="button" class="btn primary" id="cel-close">Keep going</button>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="status">
     <span id="toast-text"></span>

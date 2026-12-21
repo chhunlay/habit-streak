@@ -1,18 +1,26 @@
 import './styles.css';
 import { formatDay, todayKey } from './dates';
-import { COLORS, esc } from './html';
+import { COLORS } from './html';
 import * as storage from './storage';
+import { isPausedNow, pause, resume, streakOf } from './schedule';
+import { reachedMilestone } from './streaks';
 import { createAppsScriptBackend } from './sync/appsScript';
 import { createSyncEngine } from './sync/engine';
 import type { CheckIn, Habit, Settings, Theme } from './types';
+import { celebrate, initCelebrate } from './ui/celebrate';
 import { initEditor, openEditor } from './ui/editor';
-import { renderCard } from './ui/habitCard';
+import { initNotes, openNotes } from './ui/noteDialog';
+import { initReview, openReview } from './ui/reviewDialog';
+import { reviewHabit } from './review';
+import { renderCard, renderPausedCard } from './ui/habitCard';
 import { applyTheme } from './ui/settings';
 import { initSyncDialog, showSyncStatus } from './ui/syncDialog';
 
 // === App state === //
 let habits: Habit[] = [];
 const doneDays = new Map<string, Set<string>>();
+/** Notes by habit, then by day. */
+const notes = new Map<string, Map<string, string>>();
 let settings: Settings = { theme: 'auto' };
 let undo: (() => Promise<void>) | null = null;
 let toastTimer = 0;
@@ -20,6 +28,14 @@ let toastTimer = 0;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const visible = () => habits.filter((h) => !h.deletedAt).sort((a, b) => a.position - b.position);
 const daysOf = (id: string) => doneDays.get(id) ?? new Set<string>();
+const notesOf = (id: string) => notes.get(id) ?? new Map<string, string>();
+
+function setNoteLocal(habitId: string, day: string, note: string | undefined): void {
+  const map = notesOf(habitId);
+  if (note) map.set(day, note);
+  else map.delete(day);
+  notes.set(habitId, map);
+}
 
 // Habits and check-ins are copied to the user's Google Sheet in the background
 const sync = createSyncEngine({
@@ -33,15 +49,23 @@ const sync = createSyncEngine({
 function render(): void {
   const today = todayKey();
   const list = visible();
-  const doneToday = list.filter((h) => daysOf(h.id).has(today)).length;
+  const active = list.filter((h) => !isPausedNow(h.paused));
+  const paused = list.filter((h) => isPausedNow(h.paused));
+  const doneToday = active.filter((h) => daysOf(h.id).has(today)).length;
 
   // Header tally
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-  $('today').innerHTML = `${esc(date)} · <b>${doneToday} of ${list.length}</b> done today`;
+  $('today').textContent = date;
+  $('score').textContent = `${doneToday}/${active.length}`;
 
-  // Habit cards, heatmaps scrolled to the latest weeks
+  // Habit cards, heatmaps scrolled to the latest weeks; paused habits last
+  const pausedHtml = paused.length
+    ? `<section class="paused"><h2>Paused</h2><div class="list">${paused
+        .map((h) => renderPausedCard(h, daysOf(h.id), today))
+        .join('')}</div></section>`
+    : '';
   $('list').innerHTML = list.length
-    ? list.map((h) => renderCard(h, daysOf(h.id), today)).join('')
+    ? active.map((h) => renderCard(h, daysOf(h.id), notesOf(h.id), today)).join('') + pausedHtml
     : '<div class="empty">No habits yet. Tap <b>+ New habit</b> to start your first streak.</div>';
   for (const s of document.querySelectorAll<HTMLElement>('.scroll')) s.scrollLeft = s.scrollWidth;
 }
@@ -59,16 +83,34 @@ function toast(message: string, undoFn: (() => Promise<void>) | null): void {
 async function toggleDay(habitId: string, day: string): Promise<void> {
   const days = daysOf(habitId);
   const done = !days.has(day);
+  const habit = habits.find((h) => h.id === habitId);
+  const before = habit ? streakOf(habit, days, todayKey()).current : 0;
 
   // Update the screen first, then save
   if (done) days.add(day);
   else days.delete(day);
   doneDays.set(habitId, days);
   render();
+
+  if (habit) {
+    const after = streakOf(habit, days, todayKey());
+    const milestone = reachedMilestone(before, after.current, after.milestones);
+    if (milestone) celebrate(milestone, habit.perWeek ? 'week' : 'day', habit.name, habit.color);
+  }
   await storage.setCheckIn(habitId, day, done);
   sync.changed();
 
   toast(`${formatDay(day)}: ${done ? 'done' : 'unmarked'}`, () => toggleDay(habitId, day));
+}
+
+async function saveNote(habitId: string, day: string, text: string): Promise<void> {
+  const had = notesOf(habitId).has(day);
+  if (!text && !had) return;
+  setNoteLocal(habitId, day, text);
+  render();
+  await storage.setNote(habitId, day, text);
+  sync.changed();
+  toast(text ? `Note saved for ${formatDay(day)}` : 'Note removed', null);
 }
 
 async function persistHabit(habit: Habit): Promise<void> {
@@ -125,6 +167,7 @@ function applyRemote(remoteHabits: Habit[], checkins: CheckIn[]): void {
     if (c.deleted) days.delete(c.day);
     else days.add(c.day);
     doneDays.set(c.habitId, days);
+    setNoteLocal(c.habitId, c.day, c.note);
   }
   render();
 }
@@ -140,16 +183,25 @@ function latest(id: string): Habit | null {
 function edit(habit: Habit | null): void {
   const nextColor = COLORS[visible().length % COLORS.length];
   openEditor(habit, nextColor, {
-    onSave: ({ name, color }) => {
+    onSave: ({ name, color, minimum: typed, schedule, perWeek }) => {
       const now = Date.now();
+      const minimum = typed || undefined;
       if (habit) {
         const current = latest(habit.id);
-        if (current) void saveHabit({ ...current, name, color, updatedAt: now }, 'Habit updated', { ...current });
+        if (current) {
+          void saveHabit({ ...current, name, color, minimum, schedule, perWeek, updatedAt: now }, 'Habit updated', {
+            ...current,
+          });
+        }
       } else {
         const position = Math.max(-1, ...visible().map((h) => h.position)) + 1;
         // Not crypto.randomUUID(): it is missing on plain-http Wi-Fi testing
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-        void saveHabit({ id, name, color, position, createdAt: now, updatedAt: now }, 'Habit added', null);
+        void saveHabit(
+          { id, name, color, minimum, schedule, perWeek, position, createdAt: now, updatedAt: now },
+          'Habit added',
+          null,
+        );
       }
     },
     onDelete: () => {
@@ -159,10 +211,23 @@ function edit(habit: Habit | null): void {
         ...current,
       });
     },
+    onPause: () => {
+      if (habit) togglePause(habit.id);
+    },
     onMove: (step) => {
       if (habit) void moveHabit(habit.id, step);
     },
   });
+}
+
+/** Pause a habit (its streak is kept until it is resumed), or resume a paused one. */
+function togglePause(habitId: string): void {
+  const current = latest(habitId);
+  if (!current) return;
+  const wasPaused = isPausedNow(current.paused);
+  const paused = (wasPaused ? resume : pause)(current.paused, todayKey()) || undefined;
+  const message = wasPaused ? `Resumed “${current.name}”` : `Paused “${current.name}”`;
+  void saveHabit({ ...current, paused, updatedAt: Date.now() }, message, { ...current });
 }
 
 async function setTheme(theme: Theme): Promise<void> {
@@ -174,16 +239,29 @@ async function setTheme(theme: Theme): Promise<void> {
 // === Events === //
 function bindEvents(): void {
   $('add').addEventListener('click', () => edit(null));
+  $('review-btn').addEventListener('click', () => {
+    const today = todayKey();
+    const active = visible().filter((h) => !isPausedNow(h.paused));
+    openReview(active.map((h) => reviewHabit(h, daysOf(h.id), notesOf(h.id), today)), today);
+  });
 
   $('list').addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
-    const cell = t.closest<HTMLElement>('.cell[data-day]');
+    // Heatmap cells and the 7-day row both carry data-habit and data-day
+    const cell = t.closest<HTMLElement>('[data-habit][data-day]');
     const check = t.closest<HTMLElement>('[data-today]');
     const editBtn = t.closest<HTMLElement>('[data-edit]');
+    const resumeBtn = t.closest<HTMLElement>('[data-resume]');
+    const noteBtn = t.closest<HTMLElement>('[data-note]');
 
     if (cell) void toggleDay(cell.dataset.habit!, cell.dataset.day!);
     else if (check) void toggleDay(check.dataset.today!, todayKey());
     else if (editBtn) edit(habits.find((h) => h.id === editBtn.dataset.edit) ?? null);
+    else if (resumeBtn) togglePause(resumeBtn.dataset.resume!);
+    else if (noteBtn) {
+      const habit = habits.find((h) => h.id === noteBtn.dataset.note);
+      if (habit) openNotes(habit.name, notesOf(habit.id), todayKey(), (day, text) => void saveNote(habit.id, day, text));
+    }
   });
 
   $('theme').addEventListener('click', (e) => {
@@ -216,6 +294,9 @@ function bindEvents(): void {
 // === Start === //
 async function start(): Promise<void> {
   initEditor();
+  initCelebrate();
+  initNotes();
+  initReview();
   bindEvents();
 
   // Load saved data
@@ -223,6 +304,7 @@ async function start(): Promise<void> {
   habits = data.habits;
   settings = data.settings;
   for (const c of data.checkins) {
+    if (c.note) setNoteLocal(c.habitId, c.day, c.note);
     if (c.deleted) continue;
     if (!doneDays.has(c.habitId)) doneDays.set(c.habitId, new Set());
     doneDays.get(c.habitId)!.add(c.day);

@@ -4,6 +4,118 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.11.1 - 2026-12-21
+
+### Changed
+- README screenshots show the new look, with a daily, a Mon–Fri and a
+  3× a week habit, in light and dark.
+- The roadmap lists everything added since 0.3.1.
+
+## 0.11.0 - 2026-12-21
+
+### Added
+- Weekly review: tap **Review** in the header to see how this week is going
+  against last week, overall and for each habit, with this week's notes.
+- Best and hardest weekday for each daily habit, from the last 12 weeks
+  (e.g. "Best day: Monday · Hardest: Saturday"); weekly goals show the days
+  they're usually done on. Shown once there are about 3 weeks of history.
+- Weekly goals count by pace in the overall number, so a goal of 3 isn't
+  counted as missed on Monday.
+
+## 0.10.0 - 2026-12-21
+
+### Added
+- Notes on a day: tap the speech bubble on a card to write a note for today or
+  any of the last 14 days, done or not ("Too tired, skipped"). Days with a note
+  get a dot in the 7-day row, and the heatmap shows the note on hover.
+- Marking or unmarking a day keeps its note.
+- Google Sheets sync keeps notes in a new `note` column of the `checkins` tab.
+  If you sync, paste the new `apps-script/Code.gs` and deploy a new version.
+
+## 0.9.0 - 2026-12-21
+
+### Added
+- Pause a habit from the editor when you travel or are ill. It moves to a
+  "Paused" section, its streak is kept, and paused days never break it.
+  Tap **Resume** to carry on; the habit is due again from that day.
+- A paused weekly goal asks only for the days left in a partly paused week.
+
+### Fixed
+- Long messages squeezed the Undo button and wrapped short text onto several
+  lines; the message now uses the screen's width.
+
+## 0.8.0 - 2026-12-21
+
+### Added
+- Set days: a habit can be due only on some weekdays, e.g. Mon–Fri. Other days
+  are faded on the card and never break the streak; rest days and the "don't
+  miss twice" warning look past them.
+- Weekly goals, e.g. "Gym 3× a week": the streak counts weeks (starting Sunday)
+  that reach the goal, the card shows "2/3 this week", and it warns when only
+  just enough days are left. Milestones are 4, 12, 26 and 52 weeks.
+- Choose "Every day", "Set days" or "Per week" under "How often" in the editor.
+- Google Sheets sync keeps the schedule and weekly goal in new `schedule`,
+  `perWeek` and `paused` columns. If you sync, paste the new
+  `apps-script/Code.gs` into your Sheet and deploy a new version.
+
+### Changed
+- "Last 30 days" counts only the days a habit was due, e.g. 18/21 for Mon–Fri.
+
+## 0.7.0 - 2026-12-21
+
+### Added
+- Bad-day version: give a habit the smallest version that still counts, e.g.
+  "Read 20 minutes" → at least "1 page". It shows on the card, and the
+  "don't miss twice" warning says "even just 1 page counts today".
+- Google Sheets sync keeps the bad-day version: the `habits` tab gets a new
+  `minimum` column at the end. If you sync, paste the new `apps-script/Code.gs`
+  into your Sheet and deploy a new version; until then the bad-day version
+  stays on the device where you typed it.
+
+### Fixed
+- On phones, the "+ New habit" button was cut off at the right edge; it now
+  gets its own full-width row when there isn't room.
+
+## 0.6.0 - 2026-12-21
+
+### Added
+- Milestone celebration: when a streak reaches 7, 30, 100, 365 or 1000 days (and
+  every 1000 after), a card with confetti in the habit's colour cheers you on.
+  The confetti stays still when your phone is set to reduce motion.
+
+## 0.5.0 - 2026-12-21
+
+### Added
+- Rest days: each habit gets 2 a month. A single missed day between two done days
+  no longer resets the streak; it shows striped on the card and in the heatmap.
+  Two missed days in a row still end the streak.
+- "Don't miss twice" warning: the day after a miss, the card shows an orange
+  reminder until today is marked.
+- Each card shows how many rest days are left this month.
+
+### Changed
+- Current and best streaks now count across rest days, so some streaks are longer
+  than before. Nothing new is saved: rest days are worked out from your check-ins.
+
+## 0.4.1 - 2026-12-21
+
+### Fixed
+- In the row of the last 7 days, today's box no longer squeezes the word "Today"
+  on narrow screens: it shows the weekday like the other days, with a dark border.
+
+## 0.4.0 - 2026-12-21
+
+### Changed
+- New look: an orange header band with today's date and a big "done today" score,
+  Space Grotesk and Inter fonts, and habit cards side by side on wide screens.
+- Each card shows the current streak as a big number, with best streak, last 30 days
+  and total beside it, and a full-width "Mark done today" button at the bottom.
+
+### Added
+- A row of the last 7 days on each card: tap a day to mark or unmark it.
+- A milestone bar showing how many days are left to the next 7, 30, 100, 365 or
+  1000-day streak.
+
 ## 0.3.1 - 2026-12-11
 
 ### Added

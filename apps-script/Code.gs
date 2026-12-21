@@ -10,15 +10,21 @@
 
 const TABS = {
   habits: {
-    cols: ['id', 'name', 'color', 'position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt'],
+    // New columns go at the end, so a Sheet made by an older script keeps its data in place
+    cols: [
+      'id', 'name', 'color', 'position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt',
+      'minimum', 'schedule', 'perWeek', 'paused',
+    ],
     key: (r) => r.id,
   },
   checkins: {
-    cols: ['habitId', 'day', 'updatedAt', 'deleted', 'syncedAt'],
+    cols: ['habitId', 'day', 'updatedAt', 'deleted', 'syncedAt', 'note'],
     key: (r) => r.habitId + '|' + r.day,
   },
 };
-const NUMBER_COLS = ['position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt'];
+const NUMBER_COLS = ['position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt', 'perWeek'];
+// Text an older app version doesn't send: stored as an empty cell
+const OPTIONAL_TEXT = ['minimum', 'schedule', 'paused', 'note'];
 
 /** Opening the link in a browser shows this, so you can check the deployment works. */
 function doGet() {
@@ -99,15 +105,16 @@ function reply(body) {
   return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** The tab, created with a header row if missing. Every cell is plain text. */
+/** The tab, created if missing, with its header row brought up to date. Every cell is plain text. */
 function getTab(name, cols) {
   const book = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = book.getSheetByName(name);
   if (!sheet) {
     sheet = book.insertSheet(name);
-    sheet.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
     sheet.setFrozenRows(1);
   }
+  const header = sheet.getRange(1, 1, 1, cols.length);
+  if (cols.some((c, i) => header.getValues()[0][i] !== c)) header.setValues([cols]).setFontWeight('bold');
   return sheet;
 }
 
@@ -143,6 +150,7 @@ function fromApp(r, cols) {
     if (c === 'syncedAt') continue;
     if (NUMBER_COLS.includes(c)) row[c] = typeof r[c] === 'number' ? r[c] : undefined;
     else if (c === 'deleted') row[c] = r[c] === true;
+    else if (OPTIONAL_TEXT.includes(c)) row[c] = typeof r[c] === 'string' ? r[c] : '';
     else if (typeof r[c] === 'string') row[c] = r[c];
     else return null;
   }
@@ -154,6 +162,7 @@ function toApp(r, cols) {
   const out = {};
   for (const c of cols) {
     if (c === 'syncedAt' || r[c] === undefined || r[c] === false) continue;
+    if (OPTIONAL_TEXT.includes(c) && r[c] === '') continue;
     out[c] = r[c];
   }
   return out;

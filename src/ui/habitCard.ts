@@ -1,5 +1,17 @@
+import { addDays, formatDay, fromKey, toKey } from '../dates';
 import { esc, safeColor } from '../html';
-import { dayLevels, habitStats } from '../streaks';
+import { neutralFor, pausedFor, pausedSince, scheduleLabel, streakOf } from '../schedule';
+import {
+  dayLevels,
+  habitStats,
+  milestoneRange,
+  MILESTONES,
+  type Neutral,
+  REST_DAYS_PER_MONTH,
+  restDays,
+  WEEK_MILESTONES,
+  weeklyStats,
+} from '../streaks';
 import type { Habit } from '../types';
 import { renderHeatmap } from './heatmap';
 
@@ -14,29 +26,151 @@ const PENCIL =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
   'stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 
-export function renderCard(habit: Habit, days: Set<string>, today: string): string {
-  const stats = habitStats(days, today);
+const NOTE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+  'stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** The last 7 days as tappable buttons, today last; days that aren't due are dimmed. */
+function renderWeek(
+  habitId: string,
+  days: Set<string>,
+  rest: Set<string>,
+  off: Neutral,
+  notes: Map<string, string>,
+  today: string,
+): string {
+  let out = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = addDays(fromKey(today), -i);
+    const key = toKey(d);
+    const on = days.has(key);
+    const state = on ? 'on' : rest.has(key) ? 'rest' : off(key) ? 'off' : '';
+    const extra = (state === 'rest' ? ', rest day' : state === 'off' ? ', not due' : '') + (notes.has(key) ? ', has a note' : '');
+    // Today shows its weekday too ("Today" didn't fit a narrow box); the dark border marks it
+    const name = d.toLocaleDateString(undefined, { weekday: 'short' });
+    out +=
+      `<button type="button" class="day ${state}${i === 0 ? ' td' : ''}${notes.has(key) ? ' has-note' : ''}" data-habit="${habitId}"` +
+      ` data-day="${key}" aria-pressed="${on}" aria-label="${i === 0 ? 'Today, ' : ''}${esc(formatDay(key))}${extra}">` +
+      `<span>${esc(name)}</span><b>${d.getDate()}</b></button>`;
+  }
+  return `<div class="week">${out}</div>`;
+}
+
+/** Progress from the last milestone reached (or 0) to the next one. */
+function renderMilestone(current: number, list: number[], unit: string): string {
+  const { prev, next } = milestoneRange(current, list);
+  const pct = ((current - prev) / (next - prev)) * 100;
+  return `<div class="ms"><div class="bar"><i style="width:${pct}%"></i></div>
+    <span>${plural(next - current, unit)} to the ${next}-${unit} milestone</span></div>`;
+}
+
+/** Everything that differs between a daily habit and one with a weekly goal. */
+interface CardView {
+  current: number;
+  unit: 'day' | 'week';
+  side: string[];
+  warning: string | null;
+  rest: Set<string>;
+  off: Neutral;
+  milestones: number[];
+  levels: ReturnType<typeof dayLevels>;
+}
+
+function dailyView(habit: Habit, days: Set<string>, today: string): CardView {
+  const off = neutralFor(habit);
+  const stats = habitStats(days, today, off);
+  const rest = restDays(days, today, off);
+  const even = habit.minimum ? `even just ${esc(habit.minimum)} counts today.` : 'do it today.';
+  return {
+    current: stats.current,
+    unit: 'day',
+    side: [
+      `<b>${stats.best}</b> best`,
+      `<b>${stats.last30}</b>/${stats.last30Of} last 30 days`,
+      `<b>${stats.total}</b> ${stats.total === 1 ? 'day' : 'days'} in total`,
+      `<b>${stats.restLeft}</b> of ${REST_DAYS_PER_MONTH} rest days left`,
+    ],
+    warning: stats.atRisk ? `You missed ${habit.schedule ? 'your last day' : 'yesterday'}. Don’t miss twice: ${even}` : null,
+    rest,
+    off,
+    milestones: MILESTONES,
+    levels: dayLevels(days, rest, off),
+  };
+}
+
+function weeklyView(habit: Habit, perWeek: number, days: Set<string>, today: string): CardView {
+  const off = pausedFor(habit);
+  const stats = weeklyStats(days, today, perWeek, off);
+  const needed = stats.target - stats.thisWeek;
+  const even = habit.minimum ? ` Even just ${esc(habit.minimum)} counts.` : '';
+  return {
+    current: stats.current,
+    unit: 'week',
+    side: [
+      `<b>${stats.best}</b> best`,
+      `<b>${stats.thisWeek}</b>/${stats.target} this week`,
+      `<b>${stats.total}</b> ${stats.total === 1 ? 'day' : 'days'} in total`,
+    ],
+    warning: stats.atRisk
+      ? needed > stats.daysLeft
+        ? `This week’s goal is out of reach. Start fresh on Sunday.`
+        : `${needed} more this week and only ${plural(stats.daysLeft, 'day')} left.${even}`
+      : null,
+    rest: new Set(),
+    off,
+    milestones: WEEK_MILESTONES,
+    levels: dayLevels(days, new Set(), off),
+  };
+}
+
+export function renderCard(habit: Habit, days: Set<string>, notes: Map<string, string>, today: string): string {
+  const view = habit.perWeek ? weeklyView(habit, habit.perWeek, days, today) : dailyView(habit, days, today);
   const done = days.has(today);
   const id = esc(habit.id);
+  const how = habit.perWeek ? `${habit.perWeek}× a week` : habit.schedule ? scheduleLabel(habit.schedule) : '';
+  const sub = [how, habit.minimum ? `Bad day? At least <b>${esc(habit.minimum)}</b>` : ''].filter(Boolean);
 
-  return `<article class="card" style="--c:${safeColor(habit.color)}">
+  return `<article class="card${done ? ' done' : ''}" style="--c:${safeColor(habit.color)}">
   <div class="top">
     <span class="dot"></span>
     <h2 class="name">${esc(habit.name)}</h2>
-    <button type="button" class="check" data-today="${id}" aria-pressed="${done}">
-      ${TICK}${done ? 'Done today' : 'Mark today'}
-    </button>
+    <button type="button" class="icon-btn" data-note="${id}" aria-label="Note for ${esc(habit.name)}">${NOTE}</button>
     <button type="button" class="icon-btn" data-edit="${id}" aria-label="Edit ${esc(habit.name)}">${PENCIL}</button>
   </div>
-  <div class="stats">
-    <div class="stat"><b>${stats.current ? FLAME : ''}${stats.current}</b><span>Current streak</span></div>
-    <div class="stat"><b>${stats.best}</b><span>Best streak</span></div>
-    <div class="stat"><b>${stats.last30}<small>/30</small></b><span>Last 30 days</span></div>
+  ${sub.length ? `<p class="min">${sub.join(' · ')}</p>` : ''}
+  <div class="nums">
+    <div class="big"><b>${view.current ? FLAME : ''}${view.current}</b><span>${view.unit} streak</span></div>
+    <div class="side">${view.side.map((s) => `<div>${s}</div>`).join('')}</div>
   </div>
-  ${renderHeatmap(habit.id, dayLevels(days), today)}
+  ${view.warning ? `<p class="risk">${view.warning}</p>` : ''}
+  ${renderWeek(id, days, view.rest, view.off, notes, today)}
+  ${renderMilestone(view.current, view.milestones, view.unit)}
+  ${renderHeatmap(habit.id, view.levels, view.rest, today, view.off, notes)}
   <div class="foot">
-    <span>${stats.total} ${stats.total === 1 ? 'day' : 'days'} done in total</span>
-    <span class="legend">Day 1 <i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i> Day 7+</span>
+    <span class="legend">Day 1 <i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i> Day 7+${habit.perWeek ? '' : ' <i class="cell rest"></i> Rest day'}</span>
   </div>
+  <button type="button" class="check" data-today="${id}" aria-pressed="${done}">
+    ${TICK}${done ? 'Done today' : 'Mark done today'}
+  </button>
+</article>`;
+}
+
+/** A paused habit: no check-ins, just when it was paused, the streak it keeps and Resume. */
+export function renderPausedCard(habit: Habit, days: Set<string>, today: string): string {
+  const id = esc(habit.id);
+  const since = pausedSince(habit.paused) ?? today;
+  const { current } = streakOf(habit, days, today);
+  const unit = habit.perWeek ? 'week' : 'day';
+  const kept = current ? ` Your ${current}-${unit} streak is kept.` : '';
+  return `<article class="card paused-card" style="--c:${safeColor(habit.color)}">
+  <div class="top">
+    <span class="dot"></span>
+    <h2 class="name">${esc(habit.name)}</h2>
+    <button type="button" class="icon-btn" data-edit="${id}" aria-label="Edit ${esc(habit.name)}">${PENCIL}</button>
+  </div>
+  <p class="min">Paused since ${esc(formatDay(since))}.${kept}</p>
+  <button type="button" class="btn" data-resume="${id}">Resume</button>
 </article>`;
 }

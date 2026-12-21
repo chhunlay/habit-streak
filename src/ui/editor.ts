@@ -1,14 +1,33 @@
 import { COLORS, esc, safeColor } from '../html';
+import { isPausedNow } from '../schedule';
 import type { Habit } from '../types';
 
 export interface EditorResult {
   name: string;
   color: string;
+  /** Empty when the habit has no bad-day version. */
+  minimum: string;
+  /** Weekday digits for "Set days"; undefined for every day or a weekly goal. */
+  schedule?: string;
+  /** Times a week for a weekly goal; undefined otherwise. */
+  perWeek?: number;
 }
+
+type Freq = 'daily' | 'days' | 'weekly';
+
+// Shown Monday first; the value is Date.getDay()'s number
+const WEEKDAYS: [string, string][] = [['1', 'Mon'], ['2', 'Tue'], ['3', 'Wed'], ['4', 'Thu'], ['5', 'Fri'], ['6', 'Sat'], ['0', 'Sun']];
+const FREQ_NOTES: Record<Freq, string> = {
+  daily: 'Your streak counts every day.',
+  days: 'Other days don’t count and never break your streak.',
+  weekly: 'Your streak counts weeks that reach the goal. Weeks start on Sunday.',
+};
 
 export interface EditorActions {
   onSave: (result: EditorResult) => void;
   onDelete: () => void;
+  /** Pause the habit, or resume it if it is paused. */
+  onPause: () => void;
   onMove: (step: -1 | 1) => void;
 }
 
@@ -16,6 +35,20 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 let actions: EditorActions | null = null;
 let picked = COLORS[0];
+let freq: Freq = 'daily';
+let dueDays = new Set<string>();
+
+function paintFreq(): void {
+  for (const b of $('freq').querySelectorAll<HTMLElement>('[data-freq]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.freq === freq));
+  }
+  $('weekdays').hidden = freq !== 'days';
+  $('per-week-row').hidden = freq !== 'weekly';
+  $('weekdays').innerHTML = WEEKDAYS.map(
+    ([d, name]) => `<button type="button" data-wd="${d}" aria-pressed="${dueDays.has(d)}">${name}</button>`,
+  ).join('');
+  $('freq-note').textContent = FREQ_NOTES[freq];
+}
 
 function paintSwatches(): void {
   $('swatches').innerHTML = COLORS.map(
@@ -39,7 +72,13 @@ export function openEditor(habit: Habit | null, defaultColor: string, handlers: 
 
   $('editor-title').textContent = habit ? 'Edit habit' : 'New habit';
   $<HTMLInputElement>('habit-name').value = habit?.name ?? '';
+  $<HTMLInputElement>('habit-min').value = habit?.minimum ?? '';
+  freq = habit?.perWeek ? 'weekly' : habit?.schedule ? 'days' : 'daily';
+  dueDays = new Set((habit?.schedule ?? '12345').split(''));
+  $<HTMLSelectElement>('per-week').value = String(habit?.perWeek ?? 3);
+  paintFreq();
   $('edit-only').hidden = !habit;
+  $('pause-habit').textContent = isPausedNow(habit?.paused) ? 'Resume' : 'Pause';
   paintSwatches();
   $<HTMLDialogElement>('editor').showModal();
 }
@@ -62,17 +101,41 @@ export function initEditor(): void {
     }
   });
 
+  // How often: every day, set days, or a weekly goal
+  $('freq').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-freq]');
+    if (!b) return;
+    freq = b.dataset.freq as Freq;
+    paintFreq();
+  });
+  $('weekdays').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-wd]');
+    if (!b) return;
+    const d = b.dataset.wd!;
+    if (dueDays.has(d)) dueDays.delete(d);
+    else dueDays.add(d);
+    paintFreq();
+  });
+
   // Save, delete, move, cancel
   $('editor-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const name = $<HTMLInputElement>('habit-name').value.trim();
+    const minimum = $<HTMLInputElement>('habit-min').value.trim();
     if (!name) return;
     dialog.close();
-    actions?.onSave({ name, color: picked });
+    // No days picked, or all seven, is the same as every day
+    const schedule = freq === 'days' && dueDays.size > 0 && dueDays.size < 7 ? [...dueDays].sort().join('') : undefined;
+    const perWeek = freq === 'weekly' ? Number($<HTMLSelectElement>('per-week').value) : undefined;
+    actions?.onSave({ name, color: picked, minimum, schedule, perWeek });
   });
   $('delete-habit').addEventListener('click', () => {
     dialog.close();
     actions?.onDelete();
+  });
+  $('pause-habit').addEventListener('click', () => {
+    dialog.close();
+    actions?.onPause();
   });
   $('move-up').addEventListener('click', () => actions?.onMove(-1));
   $('move-down').addEventListener('click', () => actions?.onMove(1));
