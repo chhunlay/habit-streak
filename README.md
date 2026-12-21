@@ -72,6 +72,7 @@ New versions install themselves: the app updates the next time you open it.
 | **Your colours** | 8 ready-made colours or any colour you like, per habit |
 | **Light and dark** | Follows your phone, or pick Light or Dark yourself |
 | **Undo** | Every change can be undone in one tap |
+| **App icon badge** | When the app is installed, its icon shows how many habits are still left today (Chrome, Edge, and iPhone with notifications allowed) |
 | **Backup and restore** | Tap **Backup** to save everything to a file, and restore it on any device, e.g. a new phone. No account needed |
 | **Google Sheets sync** | Optional: a copy in your own Google Sheet, and the same habits on your phone and computer |
 | **Made for phones** | Large touch targets, swipe through the heatmap, fits any screen |
