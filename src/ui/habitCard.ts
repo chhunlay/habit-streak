@@ -26,22 +26,33 @@ const PENCIL =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
   'stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 
+const NOTE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+  'stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** The last 7 days as tappable buttons, today last; days that aren't due are dimmed. */
-function renderWeek(habitId: string, days: Set<string>, rest: Set<string>, off: Neutral, today: string): string {
+function renderWeek(
+  habitId: string,
+  days: Set<string>,
+  rest: Set<string>,
+  off: Neutral,
+  notes: Map<string, string>,
+  today: string,
+): string {
   let out = '';
   for (let i = 6; i >= 0; i--) {
     const d = addDays(fromKey(today), -i);
     const key = toKey(d);
     const on = days.has(key);
     const state = on ? 'on' : rest.has(key) ? 'rest' : off(key) ? 'off' : '';
-    const note = state === 'rest' ? ', rest day' : state === 'off' ? ', not due' : '';
+    const extra = (state === 'rest' ? ', rest day' : state === 'off' ? ', not due' : '') + (notes.has(key) ? ', has a note' : '');
     // Today shows its weekday too ("Today" didn't fit a narrow box); the dark border marks it
     const name = d.toLocaleDateString(undefined, { weekday: 'short' });
     out +=
-      `<button type="button" class="day ${state}${i === 0 ? ' td' : ''}" data-habit="${habitId}"` +
-      ` data-day="${key}" aria-pressed="${on}" aria-label="${i === 0 ? 'Today, ' : ''}${esc(formatDay(key))}${note}">` +
+      `<button type="button" class="day ${state}${i === 0 ? ' td' : ''}${notes.has(key) ? ' has-note' : ''}" data-habit="${habitId}"` +
+      ` data-day="${key}" aria-pressed="${on}" aria-label="${i === 0 ? 'Today, ' : ''}${esc(formatDay(key))}${extra}">` +
       `<span>${esc(name)}</span><b>${d.getDate()}</b></button>`;
   }
   return `<div class="week">${out}</div>`;
@@ -114,7 +125,7 @@ function weeklyView(habit: Habit, perWeek: number, days: Set<string>, today: str
   };
 }
 
-export function renderCard(habit: Habit, days: Set<string>, today: string): string {
+export function renderCard(habit: Habit, days: Set<string>, notes: Map<string, string>, today: string): string {
   const view = habit.perWeek ? weeklyView(habit, habit.perWeek, days, today) : dailyView(habit, days, today);
   const done = days.has(today);
   const id = esc(habit.id);
@@ -125,6 +136,7 @@ export function renderCard(habit: Habit, days: Set<string>, today: string): stri
   <div class="top">
     <span class="dot"></span>
     <h2 class="name">${esc(habit.name)}</h2>
+    <button type="button" class="icon-btn" data-note="${id}" aria-label="Note for ${esc(habit.name)}">${NOTE}</button>
     <button type="button" class="icon-btn" data-edit="${id}" aria-label="Edit ${esc(habit.name)}">${PENCIL}</button>
   </div>
   ${sub.length ? `<p class="min">${sub.join(' · ')}</p>` : ''}
@@ -133,9 +145,9 @@ export function renderCard(habit: Habit, days: Set<string>, today: string): stri
     <div class="side">${view.side.map((s) => `<div>${s}</div>`).join('')}</div>
   </div>
   ${view.warning ? `<p class="risk">${view.warning}</p>` : ''}
-  ${renderWeek(id, days, view.rest, view.off, today)}
+  ${renderWeek(id, days, view.rest, view.off, notes, today)}
   ${renderMilestone(view.current, view.milestones, view.unit)}
-  ${renderHeatmap(habit.id, view.levels, view.rest, today, view.off)}
+  ${renderHeatmap(habit.id, view.levels, view.rest, today, view.off, notes)}
   <div class="foot">
     <span class="legend">Day 1 <i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i> Day 7+${habit.perWeek ? '' : ' <i class="cell rest"></i> Rest day'}</span>
   </div>

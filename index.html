@@ -92,6 +92,26 @@
     </form>
   </dialog>
 
+  <dialog id="note-dialog" aria-labelledby="note-title">
+    <form id="note-form">
+      <h2 id="note-title">Note</h2>
+      <p class="note" id="note-habit"></p>
+      <div class="field">
+        <label for="note-day">Day</label>
+        <select id="note-day"></select>
+      </div>
+      <div class="field">
+        <label for="note-text">What happened?</label>
+        <textarea id="note-text" maxlength="300" rows="4" placeholder="e.g. Tired after work, did the bad-day version"></textarea>
+        <p class="field-note">Leave it empty to remove the note.</p>
+      </div>
+      <div class="row end">
+        <button type="button" class="btn" id="note-cancel">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="sync-dialog" aria-labelledby="sync-title">
     <form id="sync-form" novalidate>
       <h2 id="sync-title">Sync with Google Sheets</h2>

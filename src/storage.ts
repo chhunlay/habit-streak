@@ -72,10 +72,27 @@ export async function saveHabits(habits: Habit[]): Promise<void> {
 }
 
 export async function setCheckIn(habitId: string, day: string, done: boolean): Promise<void> {
+  await writeCheckIn(habitId, day, (stored) => ({ done, note: stored?.note }));
+}
+
+/** Save a note on a day without changing whether it is done; an empty note removes it. */
+export async function setNote(habitId: string, day: string, note: string): Promise<void> {
+  await writeCheckIn(habitId, day, (stored) => ({ done: !!stored && !stored.deleted, note: note || undefined }));
+}
+
+/** Write one check-in row, built from the stored copy, and queue it for sync. */
+async function writeCheckIn(
+  habitId: string,
+  day: string,
+  next: (stored: CheckIn | undefined) => { done: boolean; note?: string },
+): Promise<void> {
   const id = checkinKey(habitId, day);
   const tx = (await db()).transaction(['checkins', 'outbox'], 'readwrite');
-  const row: CheckIn = { habitId, day, updatedAt: after(await tx.objectStore('checkins').get([habitId, day]), Date.now()) };
+  const stored = await tx.objectStore('checkins').get([habitId, day]);
+  const { done, note } = next(stored);
+  const row: CheckIn = { habitId, day, updatedAt: after(stored, Date.now()) };
   if (!done) row.deleted = true;
+  if (note) row.note = note;
   await tx.objectStore('checkins').put(row);
   await tx.objectStore('outbox').put({ id, checkin: row }, id);
   await tx.done;

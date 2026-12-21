@@ -9,6 +9,7 @@ import { createSyncEngine } from './sync/engine';
 import type { CheckIn, Habit, Settings, Theme } from './types';
 import { celebrate, initCelebrate } from './ui/celebrate';
 import { initEditor, openEditor } from './ui/editor';
+import { initNotes, openNotes } from './ui/noteDialog';
 import { renderCard, renderPausedCard } from './ui/habitCard';
 import { applyTheme } from './ui/settings';
 import { initSyncDialog, showSyncStatus } from './ui/syncDialog';
@@ -16,6 +17,8 @@ import { initSyncDialog, showSyncStatus } from './ui/syncDialog';
 // === App state === //
 let habits: Habit[] = [];
 const doneDays = new Map<string, Set<string>>();
+/** Notes by habit, then by day. */
+const notes = new Map<string, Map<string, string>>();
 let settings: Settings = { theme: 'auto' };
 let undo: (() => Promise<void>) | null = null;
 let toastTimer = 0;
@@ -23,6 +26,14 @@ let toastTimer = 0;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const visible = () => habits.filter((h) => !h.deletedAt).sort((a, b) => a.position - b.position);
 const daysOf = (id: string) => doneDays.get(id) ?? new Set<string>();
+const notesOf = (id: string) => notes.get(id) ?? new Map<string, string>();
+
+function setNoteLocal(habitId: string, day: string, note: string | undefined): void {
+  const map = notesOf(habitId);
+  if (note) map.set(day, note);
+  else map.delete(day);
+  notes.set(habitId, map);
+}
 
 // Habits and check-ins are copied to the user's Google Sheet in the background
 const sync = createSyncEngine({
@@ -52,7 +63,7 @@ function render(): void {
         .join('')}</div></section>`
     : '';
   $('list').innerHTML = list.length
-    ? active.map((h) => renderCard(h, daysOf(h.id), today)).join('') + pausedHtml
+    ? active.map((h) => renderCard(h, daysOf(h.id), notesOf(h.id), today)).join('') + pausedHtml
     : '<div class="empty">No habits yet. Tap <b>+ New habit</b> to start your first streak.</div>';
   for (const s of document.querySelectorAll<HTMLElement>('.scroll')) s.scrollLeft = s.scrollWidth;
 }
@@ -88,6 +99,16 @@ async function toggleDay(habitId: string, day: string): Promise<void> {
   sync.changed();
 
   toast(`${formatDay(day)}: ${done ? 'done' : 'unmarked'}`, () => toggleDay(habitId, day));
+}
+
+async function saveNote(habitId: string, day: string, text: string): Promise<void> {
+  const had = notesOf(habitId).has(day);
+  if (!text && !had) return;
+  setNoteLocal(habitId, day, text);
+  render();
+  await storage.setNote(habitId, day, text);
+  sync.changed();
+  toast(text ? `Note saved for ${formatDay(day)}` : 'Note removed', null);
 }
 
 async function persistHabit(habit: Habit): Promise<void> {
@@ -144,6 +165,7 @@ function applyRemote(remoteHabits: Habit[], checkins: CheckIn[]): void {
     if (c.deleted) days.delete(c.day);
     else days.add(c.day);
     doneDays.set(c.habitId, days);
+    setNoteLocal(c.habitId, c.day, c.note);
   }
   render();
 }
@@ -223,11 +245,16 @@ function bindEvents(): void {
     const check = t.closest<HTMLElement>('[data-today]');
     const editBtn = t.closest<HTMLElement>('[data-edit]');
     const resumeBtn = t.closest<HTMLElement>('[data-resume]');
+    const noteBtn = t.closest<HTMLElement>('[data-note]');
 
     if (cell) void toggleDay(cell.dataset.habit!, cell.dataset.day!);
     else if (check) void toggleDay(check.dataset.today!, todayKey());
     else if (editBtn) edit(habits.find((h) => h.id === editBtn.dataset.edit) ?? null);
     else if (resumeBtn) togglePause(resumeBtn.dataset.resume!);
+    else if (noteBtn) {
+      const habit = habits.find((h) => h.id === noteBtn.dataset.note);
+      if (habit) openNotes(habit.name, notesOf(habit.id), todayKey(), (day, text) => void saveNote(habit.id, day, text));
+    }
   });
 
   $('theme').addEventListener('click', (e) => {
@@ -261,6 +288,7 @@ function bindEvents(): void {
 async function start(): Promise<void> {
   initEditor();
   initCelebrate();
+  initNotes();
   bindEvents();
 
   // Load saved data
@@ -268,6 +296,7 @@ async function start(): Promise<void> {
   habits = data.habits;
   settings = data.settings;
   for (const c of data.checkins) {
+    if (c.note) setNoteLocal(c.habitId, c.day, c.note);
     if (c.deleted) continue;
     if (!doneDays.has(c.habitId)) doneDays.set(c.habitId, new Set());
     doneDays.get(c.habitId)!.add(c.day);
