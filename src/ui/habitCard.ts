@@ -1,6 +1,6 @@
 import { addDays, formatDay, fromKey, toKey } from '../dates';
 import { esc, safeColor } from '../html';
-import { neutralFor, pausedFor, scheduleLabel } from '../schedule';
+import { neutralFor, pausedFor, pausedSince, scheduleLabel, streakOf } from '../schedule';
 import {
   dayLevels,
   habitStats,
@@ -142,5 +142,23 @@ export function renderCard(habit: Habit, days: Set<string>, today: string): stri
   <button type="button" class="check" data-today="${id}" aria-pressed="${done}">
     ${TICK}${done ? 'Done today' : 'Mark done today'}
   </button>
+</article>`;
+}
+
+/** A paused habit: no check-ins, just when it was paused, the streak it keeps and Resume. */
+export function renderPausedCard(habit: Habit, days: Set<string>, today: string): string {
+  const id = esc(habit.id);
+  const since = pausedSince(habit.paused) ?? today;
+  const { current } = streakOf(habit, days, today);
+  const unit = habit.perWeek ? 'week' : 'day';
+  const kept = current ? ` Your ${current}-${unit} streak is kept.` : '';
+  return `<article class="card paused-card" style="--c:${safeColor(habit.color)}">
+  <div class="top">
+    <span class="dot"></span>
+    <h2 class="name">${esc(habit.name)}</h2>
+    <button type="button" class="icon-btn" data-edit="${id}" aria-label="Edit ${esc(habit.name)}">${PENCIL}</button>
+  </div>
+  <p class="min">Paused since ${esc(formatDay(since))}.${kept}</p>
+  <button type="button" class="btn" data-resume="${id}">Resume</button>
 </article>`;
 }
