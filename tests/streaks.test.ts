@@ -72,13 +72,13 @@ describe('stats', () => {
   it('gives best streak, last 30 days and total', () => {
     const days = set('2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-11-20', '2026-12-02', '2026-12-03');
     expect(habitStats(days, '2026-12-03')).toEqual({
-      current: 2, best: 4, last30: 3, total: 7, restLeft: 2, atRisk: false,
+      current: 2, best: 4, last30: 3, last30Of: 30, total: 7, restLeft: 2, atRisk: false,
     });
   });
 
   it('is all zero for a new habit', () => {
     expect(habitStats(new Set(), '2026-12-03')).toEqual({
-      current: 0, best: 0, last30: 0, total: 0, restLeft: 2, atRisk: false,
+      current: 0, best: 0, last30: 0, last30Of: 30, total: 0, restLeft: 2, atRisk: false,
     });
   });
 

@@ -4,6 +4,23 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.8.0 - 2026-12-21
+
+### Added
+- Set days: a habit can be due only on some weekdays, e.g. Mon–Fri. Other days
+  are faded on the card and never break the streak; rest days and the "don't
+  miss twice" warning look past them.
+- Weekly goals, e.g. "Gym 3× a week": the streak counts weeks (starting Sunday)
+  that reach the goal, the card shows "2/3 this week", and it warns when only
+  just enough days are left. Milestones are 4, 12, 26 and 52 weeks.
+- Choose "Every day", "Set days" or "Per week" under "How often" in the editor.
+- Google Sheets sync keeps the schedule and weekly goal in new `schedule`,
+  `perWeek` and `paused` columns. If you sync, paste the new
+  `apps-script/Code.gs` into your Sheet and deploy a new version.
+
+### Changed
+- "Last 30 days" counts only the days a habit was due, e.g. 18/21 for Mon–Fri.
+
 ## 0.7.0 - 2026-12-21
 
 ### Added

@@ -1,6 +1,6 @@
 import { addDays, formatDay, fromKey, startOfWeek, toKey } from '../dates';
 import { esc } from '../html';
-import type { DayLevel } from '../streaks';
+import type { DayLevel, Neutral } from '../streaks';
 
 const WEEKS = 53;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -14,6 +14,7 @@ const WEEKDAYS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
  * @param {Map<string, DayLevel>} levels Shade per done day, from `dayLevels()`.
  * @param {Set<string>} rest Missed days covered by a rest day, from `restDays()`.
  * @param {string} today Today's key; later days are drawn hidden.
+ * @param {Neutral} off Days the habit isn't due (off its schedule or paused), drawn dimmed.
  * @returns {string} The heatmap HTML.
  */
 export function renderHeatmap(
@@ -21,6 +22,7 @@ export function renderHeatmap(
   levels: Map<string, DayLevel>,
   rest: Set<string>,
   today: string,
+  off: Neutral = () => false,
 ): string {
   const start = addDays(startOfWeek(fromKey(today)), -(WEEKS - 1) * 7);
   let cells = '';
@@ -44,10 +46,11 @@ export function renderHeatmap(
       const future = key > today;
       const lv = levels.get(key);
       const isRest = !lv && rest.has(key);
-      const cls = ['cell', lv ? `l${lv.level}` : '', isRest ? 'rest' : '', key === today ? 'today' : '', future ? 'future' : '']
+      const isOff = !lv && !isRest && !future && off(key);
+      const cls = ['cell', lv ? `l${lv.level}` : '', isRest ? 'rest' : '', isOff ? 'off' : '', key === today ? 'today' : '', future ? 'future' : '']
         .filter(Boolean)
         .join(' ');
-      const label = `${formatDay(key)}: ${lv ? `done, day ${lv.run} of a streak` : isRest ? 'rest day' : 'not done'}`;
+      const label = `${formatDay(key)}: ${lv ? `done, day ${lv.run} of a streak` : isRest ? 'rest day' : isOff ? 'not due' : 'not done'}`;
       cells +=
         `<button type="button" class="${cls}" style="grid-column:${col};grid-row:${d + 2}"` +
         ` data-habit="${esc(habitId)}" data-day="${key}" title="${esc(label)}" aria-label="${esc(label)}"` +

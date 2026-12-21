@@ -2,7 +2,8 @@ import './styles.css';
 import { formatDay, todayKey } from './dates';
 import { COLORS } from './html';
 import * as storage from './storage';
-import { currentStreak, reachedMilestone } from './streaks';
+import { streakOf } from './schedule';
+import { reachedMilestone } from './streaks';
 import { createAppsScriptBackend } from './sync/appsScript';
 import { createSyncEngine } from './sync/engine';
 import type { CheckIn, Habit, Settings, Theme } from './types';
@@ -62,7 +63,8 @@ function toast(message: string, undoFn: (() => Promise<void>) | null): void {
 async function toggleDay(habitId: string, day: string): Promise<void> {
   const days = daysOf(habitId);
   const done = !days.has(day);
-  const before = currentStreak(days, todayKey());
+  const habit = habits.find((h) => h.id === habitId);
+  const before = habit ? streakOf(habit, days, todayKey()).current : 0;
 
   // Update the screen first, then save
   if (done) days.add(day);
@@ -70,9 +72,11 @@ async function toggleDay(habitId: string, day: string): Promise<void> {
   doneDays.set(habitId, days);
   render();
 
-  const milestone = reachedMilestone(before, currentStreak(days, todayKey()));
-  const habit = habits.find((h) => h.id === habitId);
-  if (milestone && habit) celebrate(milestone, habit.name, habit.color);
+  if (habit) {
+    const after = streakOf(habit, days, todayKey());
+    const milestone = reachedMilestone(before, after.current, after.milestones);
+    if (milestone) celebrate(milestone, habit.perWeek ? 'week' : 'day', habit.name, habit.color);
+  }
   await storage.setCheckIn(habitId, day, done);
   sync.changed();
 
@@ -148,17 +152,25 @@ function latest(id: string): Habit | null {
 function edit(habit: Habit | null): void {
   const nextColor = COLORS[visible().length % COLORS.length];
   openEditor(habit, nextColor, {
-    onSave: ({ name, color, minimum: typed }) => {
+    onSave: ({ name, color, minimum: typed, schedule, perWeek }) => {
       const now = Date.now();
       const minimum = typed || undefined;
       if (habit) {
         const current = latest(habit.id);
-        if (current) void saveHabit({ ...current, name, color, minimum, updatedAt: now }, 'Habit updated', { ...current });
+        if (current) {
+          void saveHabit({ ...current, name, color, minimum, schedule, perWeek, updatedAt: now }, 'Habit updated', {
+            ...current,
+          });
+        }
       } else {
         const position = Math.max(-1, ...visible().map((h) => h.position)) + 1;
         // Not crypto.randomUUID(): it is missing on plain-http Wi-Fi testing
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-        void saveHabit({ id, name, color, minimum, position, createdAt: now, updatedAt: now }, 'Habit added', null);
+        void saveHabit(
+          { id, name, color, minimum, schedule, perWeek, position, createdAt: now, updatedAt: now },
+          'Habit added',
+          null,
+        );
       }
     },
     onDelete: () => {

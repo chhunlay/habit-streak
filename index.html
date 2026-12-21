@@ -54,6 +54,23 @@
         <p class="field-note" id="habit-min-note">The smallest version that still counts, for days you're tired or busy.</p>
       </div>
       <div class="field">
+        <span class="label" id="freq-label">How often</span>
+        <div class="seg freq" id="freq" role="group" aria-labelledby="freq-label">
+          <button type="button" data-freq="daily">Every day</button>
+          <button type="button" data-freq="days">Set days</button>
+          <button type="button" data-freq="weekly">Per week</button>
+        </div>
+        <div class="weekdays" id="weekdays" role="group" aria-label="Days the habit is due"></div>
+        <label class="per-week" id="per-week-row">
+          <select id="per-week">
+            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+            <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+          </select>
+          times a week, any days
+        </label>
+        <p class="field-note" id="freq-note"></p>
+      </div>
+      <div class="field">
         <span class="label" id="color-label">Colour</span>
         <div class="swatches" id="swatches" role="group" aria-labelledby="color-label"></div>
         <label class="custom"><input type="color" id="habit-color"> Or pick any colour</label>
@@ -104,7 +121,7 @@
     <div class="cel-card">
       <div class="burst" aria-hidden="true"></div>
       <b id="cel-num"></b>
-      <p class="cel-title">day streak!</p>
+      <p class="cel-title" id="cel-unit">day streak!</p>
       <p class="cel-name" id="cel-name"></p>
       <p class="cel-text" id="cel-text"></p>
       <button type="button" class="btn primary" id="cel-close">Keep going</button>

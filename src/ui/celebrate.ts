@@ -2,6 +2,13 @@ import { safeColor } from '../html';
 
 const PIECES = 40;
 
+const WEEK_MESSAGES: Record<number, string> = {
+  4: 'A whole month of reaching your goal.',
+  12: 'Three months strong. This is part of your life now.',
+  26: 'Half a year. Most people never get this far.',
+  52: 'A full year of weeks. Amazing.',
+};
+
 const MESSAGES: Record<number, string> = {
   7: 'One full week. The habit is starting to stick.',
   30: 'A whole month. This is part of your day now.',
@@ -24,17 +31,20 @@ function hide(): void {
  * The confetti only moves when the phone allows motion; the card closes
  * itself after a few seconds, on a tap outside it, or with Escape.
  *
- * @param {number} days The milestone reached.
+ * @param {number} count The milestone reached.
+ * @param {'day' | 'week'} unit Days for a daily habit, weeks for a weekly goal.
  * @param {string} name The habit's name, shown as text.
  * @param {string} color The habit's colour.
  */
-export function celebrate(days: number, name: string, color: string): void {
+export function celebrate(count: number, unit: 'day' | 'week', name: string, color: string): void {
   const el = $('celebrate');
   const card = el.querySelector<HTMLElement>('.cel-card')!;
   card.style.setProperty('--c', safeColor(color));
-  $('cel-num').textContent = String(days);
+  $('cel-num').textContent = String(count);
+  $('cel-unit').textContent = `${unit} streak!`;
   $('cel-name').textContent = name;
-  $('cel-text').textContent = MESSAGES[days] ?? `${days} days in a row. Incredible.`;
+  const messages = unit === 'week' ? WEEK_MESSAGES : MESSAGES;
+  $('cel-text').textContent = messages[count] ?? `${count} ${unit}s in a row. Incredible.`;
 
   // Pieces fly out in a ring, alternating the habit's colour and the app's orange
   el.querySelector('.burst')!.innerHTML = Array.from({ length: PIECES }, (_, i) => {
