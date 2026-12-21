@@ -11,7 +11,10 @@
 const TABS = {
   habits: {
     // New columns go at the end, so a Sheet made by an older script keeps its data in place
-    cols: ['id', 'name', 'color', 'position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt', 'minimum'],
+    cols: [
+      'id', 'name', 'color', 'position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt',
+      'minimum', 'schedule', 'perWeek', 'paused',
+    ],
     key: (r) => r.id,
   },
   checkins: {
@@ -19,9 +22,9 @@ const TABS = {
     key: (r) => r.habitId + '|' + r.day,
   },
 };
-const NUMBER_COLS = ['position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt'];
+const NUMBER_COLS = ['position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt', 'perWeek'];
 // Text an older app version doesn't send: stored as an empty cell
-const OPTIONAL_TEXT = ['minimum'];
+const OPTIONAL_TEXT = ['minimum', 'schedule', 'paused'];
 
 /** Opening the link in a browser shows this, so you can check the deployment works. */
 function doGet() {
