@@ -144,6 +144,23 @@ header .btn.primary { background: light-dark(#111111, var(--accent)); color: lig
 
 /* Editor dialog */
 dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); padding: 20px; width: min(440px, calc(100vw - 32px)); }
+dialog.wide { width: min(640px, calc(100vw - 32px)); }
+
+/* Weekly review */
+.rv-total { display: grid; gap: 2px; margin: 0 0 20px; }
+.rv-total b { font-family: 'Space Grotesk', Inter, sans-serif; font-size: 56px; line-height: 1; color: var(--accent); }
+.rv-total span { color: var(--mute); }
+.rv-diff { font-weight: 600; }
+.rv-diff.up { color: light-dark(#1a7f37, #3fb950) !important; }
+.rv-diff.down { color: var(--danger) !important; }
+.rv { --c: #2da44e; border-top: 2px solid var(--line); padding: 14px 0; display: grid; gap: 6px; }
+.rv-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.rv-head h3 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.rv-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rv-line { margin: 0; color: var(--mute); font-size: 14px; }
+.rv-line b { color: var(--ink); }
+.rv-notes { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
+.rv-notes li { margin-bottom: 2px; overflow-wrap: anywhere; }
 dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 dialog h2 { margin: 0 0 16px; font-size: 22px; }
 .field { margin-bottom: 18px; }
