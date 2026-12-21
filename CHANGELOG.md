@@ -4,6 +4,17 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.11.0 - 2026-12-21
+
+### Added
+- Weekly review: tap **Review** in the header to see how this week is going
+  against last week, overall and for each habit, with this week's notes.
+- Best and hardest weekday for each daily habit, from the last 12 weeks
+  (e.g. "Best day: Monday · Hardest: Saturday"); weekly goals show the days
+  they're usually done on. Shown once there are about 3 weeks of history.
+- Weekly goals count by pace in the overall number, so a goal of 3 isn't
+  counted as missed on Monday.
+
 ## 0.10.0 - 2026-12-21
 
 ### Added
