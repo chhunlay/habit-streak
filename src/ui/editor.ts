@@ -4,6 +4,8 @@ import type { Habit } from '../types';
 export interface EditorResult {
   name: string;
   color: string;
+  /** Empty when the habit has no bad-day version. */
+  minimum: string;
 }
 
 export interface EditorActions {
@@ -39,6 +41,7 @@ export function openEditor(habit: Habit | null, defaultColor: string, handlers: 
 
   $('editor-title').textContent = habit ? 'Edit habit' : 'New habit';
   $<HTMLInputElement>('habit-name').value = habit?.name ?? '';
+  $<HTMLInputElement>('habit-min').value = habit?.minimum ?? '';
   $('edit-only').hidden = !habit;
   paintSwatches();
   $<HTMLDialogElement>('editor').showModal();
@@ -66,9 +69,10 @@ export function initEditor(): void {
   $('editor-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const name = $<HTMLInputElement>('habit-name').value.trim();
+    const minimum = $<HTMLInputElement>('habit-min').value.trim();
     if (!name) return;
     dialog.close();
-    actions?.onSave({ name, color: picked });
+    actions?.onSave({ name, color: picked, minimum });
   });
   $('delete-habit').addEventListener('click', () => {
     dialog.close();
