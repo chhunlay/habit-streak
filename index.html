@@ -49,6 +49,11 @@
         <input type="text" id="habit-name" maxlength="60" placeholder="Read 20 minutes" required autocomplete="off">
       </div>
       <div class="field">
+        <label for="habit-min">On a bad day, at least <span class="opt">(optional)</span></label>
+        <input type="text" id="habit-min" maxlength="60" placeholder="1 page" autocomplete="off" aria-describedby="habit-min-note">
+        <p class="field-note" id="habit-min-note">The smallest version that still counts, for days you're tired or busy.</p>
+      </div>
+      <div class="field">
         <span class="label" id="color-label">Colour</span>
         <div class="swatches" id="swatches" role="group" aria-labelledby="color-label"></div>
         <label class="custom"><input type="color" id="habit-color"> Or pick any colour</label>
