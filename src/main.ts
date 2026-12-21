@@ -2,9 +2,11 @@ import './styles.css';
 import { formatDay, todayKey } from './dates';
 import { COLORS } from './html';
 import * as storage from './storage';
+import { currentStreak, reachedMilestone } from './streaks';
 import { createAppsScriptBackend } from './sync/appsScript';
 import { createSyncEngine } from './sync/engine';
 import type { CheckIn, Habit, Settings, Theme } from './types';
+import { celebrate, initCelebrate } from './ui/celebrate';
 import { initEditor, openEditor } from './ui/editor';
 import { renderCard } from './ui/habitCard';
 import { applyTheme } from './ui/settings';
@@ -60,12 +62,17 @@ function toast(message: string, undoFn: (() => Promise<void>) | null): void {
 async function toggleDay(habitId: string, day: string): Promise<void> {
   const days = daysOf(habitId);
   const done = !days.has(day);
+  const before = currentStreak(days, todayKey());
 
   // Update the screen first, then save
   if (done) days.add(day);
   else days.delete(day);
   doneDays.set(habitId, days);
   render();
+
+  const milestone = reachedMilestone(before, currentStreak(days, todayKey()));
+  const habit = habits.find((h) => h.id === habitId);
+  if (milestone && habit) celebrate(milestone, habit.name, habit.color);
   await storage.setCheckIn(habitId, day, done);
   sync.changed();
 
@@ -218,6 +225,7 @@ function bindEvents(): void {
 // === Start === //
 async function start(): Promise<void> {
   initEditor();
+  initCelebrate();
   bindEvents();
 
   // Load saved data

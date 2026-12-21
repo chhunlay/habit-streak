@@ -1,10 +1,8 @@
 import { addDays, formatDay, fromKey, toKey } from '../dates';
 import { esc, safeColor } from '../html';
-import { dayLevels, habitStats, REST_DAYS_PER_MONTH, restDays } from '../streaks';
+import { dayLevels, habitStats, milestoneRange, REST_DAYS_PER_MONTH, restDays } from '../streaks';
 import type { Habit } from '../types';
 import { renderHeatmap } from './heatmap';
-
-const MILESTONES = [7, 30, 100, 365, 1000];
 
 const FLAME =
   '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 8 ' +
@@ -37,8 +35,7 @@ function renderWeek(habitId: string, days: Set<string>, rest: Set<string>, today
 
 /** Progress from the last milestone reached (or 0) to the next one. */
 function renderMilestone(current: number): string {
-  const next = MILESTONES.find((m) => m > current) ?? Math.ceil((current + 1) / 1000) * 1000;
-  const prev = [...MILESTONES].reverse().find((m) => m <= current) ?? 0;
+  const { prev, next } = milestoneRange(current);
   const pct = ((current - prev) / (next - prev)) * 100;
   const left = next - current;
   return `<div class="ms"><div class="bar"><i style="width:${pct}%"></i></div>

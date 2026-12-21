@@ -3,6 +3,37 @@ import { addDays, fromKey, toKey } from './dates';
 /** Single missed days a habit may skip each calendar month without losing its streak. */
 export const REST_DAYS_PER_MONTH = 2;
 
+/** Streak lengths worth celebrating; after the last one, every further 1000 days. */
+export const MILESTONES = [7, 30, 100, 365, 1000];
+
+/** The next milestone above a streak, and the one it last passed (0 if none). */
+export function milestoneRange(current: number): { prev: number; next: number } {
+  const last = MILESTONES[MILESTONES.length - 1];
+  if (current >= last) {
+    const prev = Math.floor(current / 1000) * 1000;
+    return { prev, next: prev + 1000 };
+  }
+  const next = MILESTONES.find((m) => m > current)!;
+  const prev = [...MILESTONES].reverse().find((m) => m <= current) ?? 0;
+  return { prev, next };
+}
+
+/**
+ * The milestone a change to the streak just reached, or null.
+ *
+ * Only a rise counts; when one change jumps over several (fixing an old day
+ * can join two runs), the first one passed is returned.
+ *
+ * @param {number} before The current streak before the change.
+ * @param {number} after The current streak after it.
+ * @returns {number | null} The milestone reached, or null.
+ */
+export function reachedMilestone(before: number, after: number): number | null {
+  if (after <= before) return null;
+  const { next } = milestoneRange(before);
+  return after >= next ? next : null;
+}
+
 export interface DayLevel {
   /** Position of the day in its run: 1 for the first day of a streak. */
   run: number;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, fromKey, startOfWeek, toKey } from '../src/dates';
-import { currentStreak, dayLevels, habitStats, restDays } from '../src/streaks';
+import { currentStreak, dayLevels, habitStats, reachedMilestone, restDays } from '../src/streaks';
 
 const set = (...days: string[]) => new Set(days);
 
@@ -116,5 +116,29 @@ describe('rest days', () => {
   it('starts a new allowance each month', () => {
     const days = set('2026-11-27', '2026-11-29', '2026-12-01', '2026-12-03');
     expect([...restDays(days, '2026-12-03')]).toEqual(['2026-11-28', '2026-11-30', '2026-12-02']);
+  });
+});
+
+describe('milestones', () => {
+  it('celebrates when a check-in reaches a milestone', () => {
+    expect(reachedMilestone(6, 7)).toBe(7);
+    expect(reachedMilestone(29, 30)).toBe(30);
+    expect(reachedMilestone(99, 100)).toBe(100);
+  });
+
+  it('celebrates when fixing a past day jumps over a milestone', () => {
+    expect(reachedMilestone(3, 9)).toBe(7);
+  });
+
+  it('stays quiet between milestones and when the streak drops', () => {
+    expect(reachedMilestone(7, 8)).toBeNull();
+    expect(reachedMilestone(7, 6)).toBeNull();
+    expect(reachedMilestone(0, 1)).toBeNull();
+  });
+
+  it('keeps going every 1000 days after the last fixed milestone', () => {
+    expect(reachedMilestone(999, 1000)).toBe(1000);
+    expect(reachedMilestone(1999, 2000)).toBe(2000);
+    expect(reachedMilestone(1500, 1501)).toBeNull();
   });
 });

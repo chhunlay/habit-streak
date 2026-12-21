@@ -165,10 +165,33 @@ input[type='text'], input[type='url'], input[type='password'] { width: 100%; fon
 .toast.on { opacity: 1; pointer-events: auto; }
 .toast button { min-height: 40px; border: 0; border-radius: 8px; padding: 0 12px; background: color-mix(in srgb, var(--bg) 22%, transparent); color: inherit; font-weight: 700; cursor: pointer; }
 
+/* Milestone celebration */
+.celebrate { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.5); }
+.celebrate[hidden] { display: none; }
+.cel-card { --c: var(--accent); position: relative; width: min(380px, 100%); background: var(--card); border: 3px solid var(--c); border-radius: 20px; padding: 28px 24px 24px; text-align: center; }
+.cel-card b { display: block; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 96px; line-height: 1; color: var(--c); }
+.cel-card p { margin: 0; }
+/* Text and button sit above the confetti */
+.cel-card > :not(.burst) { position: relative; }
+.cel-title { font-family: 'Space Grotesk', Inter, sans-serif; font-size: 28px; font-weight: 700; }
+.cel-name { font-weight: 600; margin-top: 4px !important; overflow-wrap: anywhere; }
+.cel-text { color: var(--mute); margin: 8px 0 20px !important; }
+.cel-card .btn { width: 100%; }
+.burst { position: absolute; left: 50%; top: 40%; pointer-events: none; }
+.burst i { position: absolute; width: 10px; height: 14px; margin: -7px 0 0 -5px; border-radius: 2px; opacity: 0; }
+
 @media (prefers-reduced-motion: no-preference) {
+  .celebrate.on .cel-card { animation: cel-grow 0.35s ease-out; }
+  .celebrate.on .burst i { animation: cel-pop 1.3s ease-out forwards; }
   .toast { transition: opacity 0.2s; }
   .check { transition: background 0.15s, transform 0.15s; }
   .check:active { transform: scale(0.96); }
+}
+
+@keyframes cel-grow { from { transform: scale(0.85); opacity: 0; } }
+@keyframes cel-pop {
+  from { opacity: 1; transform: rotate(var(--a)) translateY(0) rotate(0); }
+  to { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) rotate(var(--r)); }
 }
 
 @media (max-width: 600px) {
