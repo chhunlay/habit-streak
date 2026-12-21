@@ -136,6 +136,13 @@ describe('Code.gs', () => {
     expect(post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).habits).toEqual([{ ...habit, minimum: '1 page' }]);
   });
 
+  it("stores a habit's schedule, weekly goal and pauses", () => {
+    const full = { ...habit, schedule: '12345', perWeek: 3, paused: '2026-12-01..2026-12-05;2026-12-10..' };
+    post({ key: 'secret', cursor: 0, habits: [full], checkins: [] });
+    expect(post({ key: 'secret', cursor: 0, habits: [], checkins: [] }).habits).toEqual([full]);
+    expect(sheets.get('habits')!.cells[0].slice(8)).toEqual(['minimum', 'schedule', 'perWeek', 'paused']);
+  });
+
   it('adds the bad-day column to a habits tab made by an older script, keeping its rows', () => {
     const old = new FakeSheet();
     old.cells = [
