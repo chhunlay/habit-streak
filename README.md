@@ -26,7 +26,7 @@ No account, no ads, no sign-up. Your data stays on your device.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png">
-    <img src="docs/screenshots/desktop-light.png" alt="Habit Streaks with three habits and their year heatmaps" width="640">
+    <img src="docs/screenshots/desktop-light.png" alt="Habit Streaks with a daily, a Mon–Fri and a 3× a week habit, each with its streak, last 7 days and heatmap" width="640">
   </picture>
   &nbsp;
   <picture>
@@ -141,6 +141,10 @@ or deleting the app, removes the copy on that device.
 | Backup and sync with your own Google Sheet | ✅ Available |
 | Install to your Home Screen and use offline | ✅ Available |
 | Hosted version you can open from any phone | ✅ Available |
+| Rest days and the "don't miss twice" warning | ✅ Available |
+| Bad-day version and milestone celebrations | ✅ Available |
+| Set days, weekly goals and pausing a habit | ✅ Available |
+| Notes on a day and a weekly review | ✅ Available |
 | Sign in with Google, so anyone can sync without setup | Planned |
 
 ## Development
