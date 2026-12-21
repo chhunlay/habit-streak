@@ -153,3 +153,32 @@ describe('restore from a backup', () => {
     expect((await storage.getOutbox()).map((e) => e.id).sort()).toEqual(['c:b:2026-12-06', 'h:b']);
   });
 });
+
+describe('count habits', () => {
+  const row = async (day: string) => (await storage.loadAll()).checkins.find((c) => c.day === day);
+
+  it('keeps a partial count as not done', async () => {
+    await storage.setCount('a', '2026-12-06', 3, 8);
+    expect(await row('2026-12-06')).toMatchObject({ count: 3, deleted: true });
+  });
+
+  it('marks the day done once the count reaches the target', async () => {
+    await storage.setCount('a', '2026-12-06', 8, 8);
+    const r = await row('2026-12-06');
+    expect(r?.count).toBe(8);
+    expect(r?.deleted).toBeUndefined();
+  });
+
+  it('keeps the note and the count when either changes', async () => {
+    await storage.setNote('a', '2026-12-06', 'Hot day');
+    await storage.setCount('a', '2026-12-06', 5, 8);
+    await storage.setNote('a', '2026-12-06', 'Very hot day');
+    expect(await row('2026-12-06')).toMatchObject({ count: 5, note: 'Very hot day', deleted: true });
+  });
+
+  it('drops the count at zero', async () => {
+    await storage.setCount('a', '2026-12-06', 2, 8);
+    await storage.setCount('a', '2026-12-06', 0, 8);
+    expect((await row('2026-12-06'))?.count).toBeUndefined();
+  });
+});

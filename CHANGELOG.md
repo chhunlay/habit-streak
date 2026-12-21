@@ -4,6 +4,17 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.13.0 - 2026-12-21
+
+### Added
+- Count habits: give a habit a daily amount, e.g. 8 glasses of water. The card
+  shows a − 3/8 glasses + counter; the day is done when you reach the amount,
+  and a partly done day shows lighter in the 7-day row. Tapping a past day
+  fills it to the amount or clears it.
+- Google Sheets sync keeps the amount in new `target` and `unit` columns of
+  `habits` and a `count` column of `checkins`. If you sync, paste the new
+  `apps-script/Code.gs` and deploy a new version.
+
 ## 0.12.0 - 2026-12-21
 
 ### Added

@@ -60,6 +60,7 @@ New versions install themselves: the app updates the next time you open it.
 | **One-tap check-in** | Mark a habit done for today with a single tap |
 | **Year heatmap per habit** | 53 weeks at a glance; the colour deepens the longer your streak runs |
 | **Bad-day version** | Give a habit a smallest version that still counts ("at least 1 page"), shown on its card for tired days |
+| **Count habits** | "Drink 8 glasses" or "Read 20 pages": tap + during the day, and the day is done when you reach the amount |
 | **Set days or a weekly goal** | Due only on some days ("Mon–Fri"), or a goal like "Gym 3× a week" whose streak counts weeks |
 | **Pause a habit** | Travelling or sick? Pause it from the editor: it moves to a Paused section and its streak waits for you |
 | **Notes on a day** | Tap the speech bubble to write why a day went well or why you missed it; days with a note get a dot |
@@ -120,7 +121,7 @@ Do step 7 on each phone or computer. The Sheet gets two tabs, `habits` and `chec
 | **Same habit changed on two devices** | The latest change wins |
 | **Delete a habit** | It's removed everywhere; the Sheet keeps a row marked deleted |
 | **Your secret key** | Without it, the script refuses to read or write anything. Keep the link and key private |
-| **Updating from an older version?** | Paste the new [`apps-script/Code.gs`](apps-script/Code.gs) over the old code, then deploy a **New version** (next row). The `habits` tab gets new columns at the end (`minimum`, `schedule`, `perWeek`, `paused`); and the `checkins` tab gets a `note` column; your rows stay as they are |
+| **Updating from an older version?** | Paste the new [`apps-script/Code.gs`](apps-script/Code.gs) over the old code, then deploy a **New version** (next row). The `habits` tab gets new columns at the end (`minimum`, `schedule`, `perWeek`, `paused`, `target`, `unit`); and the `checkins` tab gets `note` and `count` columns; your rows stay as they are |
 | **Changed the script?** | Deploy → Manage deployments → edit → Version: **New version**, so the same link keeps working |
 | **Stop syncing** | Sync → **Disconnect**. Your habits stay on the device |
 | **"Couldn't reach the script"** | Check the link ends in `/exec` and the deployment's **Who has access** is **Anyone** |

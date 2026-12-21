@@ -94,6 +94,8 @@ header .btn.primary { background: light-dark(#111111, var(--accent)); color: lig
 .day b { font-size: 16px; }
 .day.on { background: var(--c); color: #fff; }
 .day.td { border-color: var(--ink); }
+/* Some of a count habit's amount done */
+.day.part { background: color-mix(in srgb, var(--c) 28%, var(--soft)); }
 .day { position: relative; }
 /* A dot marks a day with a note */
 .day.has-note::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -113,6 +115,13 @@ header .btn.primary { background: light-dark(#111111, var(--accent)); color: lig
 /* Done today */
 .check { width: 100%; min-height: 52px; border-radius: 12px; border: 2px solid var(--c); background: transparent; cursor: pointer; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .check svg { width: 20px; height: 20px; }
+.counter { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; gap: 8px; min-height: 52px; border: 2px solid var(--c); border-radius: 12px; padding: 4px; }
+.counter.on { background: var(--c); color: #fff; }
+.cnt-val { text-align: center; font-size: 17px; font-weight: 600; }
+.cnt-val b { font-size: 24px; }
+.cnt-btn { min-height: 44px; border: 0; border-radius: 9px; background: var(--soft); color: var(--ink); font-size: 26px; font-weight: 700; line-height: 1; cursor: pointer; }
+.cnt-btn:disabled { opacity: 0.4; cursor: default; }
+.counter.on .cnt-btn { background: rgb(255 255 255 / 0.22); color: #fff; }
 .check[aria-pressed='true'] { background: var(--c); color: #fff; }
 
 /* Heatmap */
@@ -171,8 +180,9 @@ dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 dialog h2 { margin: 0 0 16px; font-size: 22px; }
 .field { margin-bottom: 18px; }
 label, .label { display: block; font-weight: 600; margin: 0 0 6px; }
-input[type='text'], input[type='url'], input[type='password'] { width: 100%; font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+input[type='text'], input[type='url'], input[type='password'], input[type='number'] { width: 100%; font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .opt { color: var(--mute); font-weight: 400; }
+.amount { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; }
 .field-note { margin: 6px 0 0; color: var(--mute); font-size: 13px; }
 .freq { margin-bottom: 10px; }
 .freq button { flex: 1; }
