@@ -56,6 +56,12 @@ export function weekScore(habit: Habit, days: Set<string>, weekStart: string, to
   const start = startOf(habit, days);
   const week = [...Array(7).keys()].map((i) => shift(weekStart, i));
 
+  // A habit to quit: every day so far is due, and a day without a slip is done
+  if (habit.kind === 'quit') {
+    const due = week.filter((d) => d >= start && d <= today);
+    return { done: due.filter((d) => !days.has(d)).length, due: due.length };
+  }
+
   if (habit.perWeek) {
     const paused = pausedFor(habit);
     const active = week.filter((d) => d >= start && !paused(d)).length;
@@ -127,7 +133,7 @@ export function reviewHabit(habit: Habit, days: Set<string>, notes: Map<string, 
     thisWeek,
     pace,
     lastWeek: weekScore(habit, days, shift(thisStart, -7), today),
-    days: habit.perWeek ? null : bestAndHardest(weekdayRates(habit, days, today)),
+    days: habit.perWeek || habit.kind === 'quit' ? null : bestAndHardest(weekdayRates(habit, days, today)),
     usual: habit.perWeek ? usualDays(days, today) : [],
     notes: [...notes]
       .filter(([day]) => day >= thisStart && day <= today)
