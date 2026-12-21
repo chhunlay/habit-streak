@@ -23,6 +23,8 @@ let habits: Habit[] = [];
 const doneDays = new Map<string, Set<string>>();
 /** Notes by habit, then by day. */
 const notes = new Map<string, Map<string, string>>();
+/** Count habits' amounts by habit, then by day. */
+const counts = new Map<string, Map<string, number>>();
 let settings: Settings = { theme: 'auto' };
 let undo: (() => Promise<void>) | null = null;
 let toastTimer = 0;
@@ -31,6 +33,14 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const visible = () => habits.filter((h) => !h.deletedAt).sort((a, b) => a.position - b.position);
 const daysOf = (id: string) => doneDays.get(id) ?? new Set<string>();
 const notesOf = (id: string) => notes.get(id) ?? new Map<string, string>();
+const countsOf = (id: string) => counts.get(id) ?? new Map<string, number>();
+
+function setCountLocal(habitId: string, day: string, count: number | undefined): void {
+  const map = countsOf(habitId);
+  if (count) map.set(day, count);
+  else map.delete(day);
+  counts.set(habitId, map);
+}
 
 function setNoteLocal(habitId: string, day: string, note: string | undefined): void {
   const map = notesOf(habitId);
@@ -67,7 +77,7 @@ function render(): void {
         .join('')}</div></section>`
     : '';
   $('list').innerHTML = list.length
-    ? active.map((h) => renderCard(h, daysOf(h.id), notesOf(h.id), today)).join('') + pausedHtml
+    ? active.map((h) => renderCard(h, daysOf(h.id), notesOf(h.id), countsOf(h.id), today)).join('') + pausedHtml
     : '<div class="empty">No habits yet. Tap <b>+ New habit</b> to start your first streak.</div>';
   for (const s of document.querySelectorAll<HTMLElement>('.scroll')) s.scrollLeft = s.scrollWidth;
 }
@@ -82,10 +92,26 @@ function toast(message: string, undoFn: (() => Promise<void>) | null): void {
 }
 
 // === Actions === //
+/** Celebrate if the habit's streak just passed a milestone. */
+function checkMilestone(habit: Habit, before: number): void {
+  const after = streakOf(habit, daysOf(habit.id), todayKey());
+  const milestone = reachedMilestone(before, after.current, after.milestones);
+  if (milestone) celebrate(milestone, habit.perWeek ? 'week' : 'day', habit.name, habit.color);
+}
+
 async function toggleDay(habitId: string, day: string): Promise<void> {
+  const habit = habits.find((h) => h.id === habitId);
+  // A count habit's day is filled to its target or emptied
+  if (habit?.target) {
+    const was = countsOf(habitId).get(day) ?? 0;
+    const count = daysOf(habitId).has(day) ? 0 : habit.target;
+    await setDayCount(habitId, day, count);
+    toast(`${formatDay(day)}: ${count ? 'done' : 'unmarked'}`, () => setDayCount(habitId, day, was));
+    return;
+  }
+
   const days = daysOf(habitId);
   const done = !days.has(day);
-  const habit = habits.find((h) => h.id === habitId);
   const before = habit ? streakOf(habit, days, todayKey()).current : 0;
 
   // Update the screen first, then save
@@ -94,15 +120,39 @@ async function toggleDay(habitId: string, day: string): Promise<void> {
   doneDays.set(habitId, days);
   render();
 
-  if (habit) {
-    const after = streakOf(habit, days, todayKey());
-    const milestone = reachedMilestone(before, after.current, after.milestones);
-    if (milestone) celebrate(milestone, habit.perWeek ? 'week' : 'day', habit.name, habit.color);
-  }
+  if (habit) checkMilestone(habit, before);
   await storage.setCheckIn(habitId, day, done);
   sync.changed();
 
   toast(`${formatDay(day)}: ${done ? 'done' : 'unmarked'}`, () => toggleDay(habitId, day));
+}
+
+/** Set a count habit's amount for a day; the day is done once it reaches the target. */
+async function setDayCount(habitId: string, day: string, count: number): Promise<void> {
+  const habit = habits.find((h) => h.id === habitId);
+  if (!habit?.target) return;
+  const days = daysOf(habitId);
+  const wasDone = days.has(day);
+  const before = streakOf(habit, days, todayKey()).current;
+  const done = count >= habit.target;
+
+  if (done) days.add(day);
+  else days.delete(day);
+  doneDays.set(habitId, days);
+  setCountLocal(habitId, day, count);
+  render();
+
+  if (done && !wasDone) checkMilestone(habit, before);
+  await storage.setCount(habitId, day, count, habit.target);
+  sync.changed();
+}
+
+/** The + and − buttons: change today's amount by one. */
+function stepCount(habitId: string, step: number): void {
+  const today = todayKey();
+  const was = countsOf(habitId).get(today) ?? 0;
+  const count = Math.max(0, Math.min(999, was + step));
+  if (count !== was) void setDayCount(habitId, today, count);
 }
 
 async function saveNote(habitId: string, day: string, text: string): Promise<void> {
@@ -170,6 +220,7 @@ function applyRemote(remoteHabits: Habit[], checkins: CheckIn[]): void {
     else days.add(c.day);
     doneDays.set(c.habitId, days);
     setNoteLocal(c.habitId, c.day, c.note);
+    setCountLocal(c.habitId, c.day, c.count);
   }
   render();
 }
@@ -185,13 +236,13 @@ function latest(id: string): Habit | null {
 function edit(habit: Habit | null): void {
   const nextColor = COLORS[visible().length % COLORS.length];
   openEditor(habit, nextColor, {
-    onSave: ({ name, color, minimum: typed, schedule, perWeek }) => {
+    onSave: ({ name, color, minimum: typed, schedule, perWeek, target, unit }) => {
       const now = Date.now();
       const minimum = typed || undefined;
       if (habit) {
         const current = latest(habit.id);
         if (current) {
-          void saveHabit({ ...current, name, color, minimum, schedule, perWeek, updatedAt: now }, 'Habit updated', {
+          void saveHabit({ ...current, name, color, minimum, schedule, perWeek, target, unit, updatedAt: now }, 'Habit updated', {
             ...current,
           });
         }
@@ -200,7 +251,7 @@ function edit(habit: Habit | null): void {
         // Not crypto.randomUUID(): it is missing on plain-http Wi-Fi testing
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
         void saveHabit(
-          { id, name, color, minimum, schedule, perWeek, position, createdAt: now, updatedAt: now },
+          { id, name, color, minimum, schedule, perWeek, target, unit, position, createdAt: now, updatedAt: now },
           'Habit added',
           null,
         );
@@ -256,8 +307,10 @@ function bindEvents(): void {
     const editBtn = t.closest<HTMLElement>('[data-edit]');
     const resumeBtn = t.closest<HTMLElement>('[data-resume]');
     const noteBtn = t.closest<HTMLElement>('[data-note]');
+    const countBtn = t.closest<HTMLElement>('[data-count]');
 
-    if (cell) void toggleDay(cell.dataset.habit!, cell.dataset.day!);
+    if (countBtn) stepCount(countBtn.dataset.count!, Number(countBtn.dataset.step));
+    else if (cell) void toggleDay(cell.dataset.habit!, cell.dataset.day!);
     else if (check) void toggleDay(check.dataset.today!, todayKey());
     else if (editBtn) edit(habits.find((h) => h.id === editBtn.dataset.edit) ?? null);
     else if (resumeBtn) togglePause(resumeBtn.dataset.resume!);
@@ -331,6 +384,7 @@ async function start(): Promise<void> {
   settings = data.settings;
   for (const c of data.checkins) {
     if (c.note) setNoteLocal(c.habitId, c.day, c.note);
+    if (c.count) setCountLocal(c.habitId, c.day, c.count);
     if (c.deleted) continue;
     if (!doneDays.has(c.habitId)) doneDays.set(c.habitId, new Set());
     doneDays.get(c.habitId)!.add(c.day);
