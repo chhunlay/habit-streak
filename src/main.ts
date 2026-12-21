@@ -2,14 +2,14 @@ import './styles.css';
 import { formatDay, todayKey } from './dates';
 import { COLORS } from './html';
 import * as storage from './storage';
-import { streakOf } from './schedule';
+import { isPausedNow, pause, resume, streakOf } from './schedule';
 import { reachedMilestone } from './streaks';
 import { createAppsScriptBackend } from './sync/appsScript';
 import { createSyncEngine } from './sync/engine';
 import type { CheckIn, Habit, Settings, Theme } from './types';
 import { celebrate, initCelebrate } from './ui/celebrate';
 import { initEditor, openEditor } from './ui/editor';
-import { renderCard } from './ui/habitCard';
+import { renderCard, renderPausedCard } from './ui/habitCard';
 import { applyTheme } from './ui/settings';
 import { initSyncDialog, showSyncStatus } from './ui/syncDialog';
 
@@ -36,16 +36,23 @@ const sync = createSyncEngine({
 function render(): void {
   const today = todayKey();
   const list = visible();
-  const doneToday = list.filter((h) => daysOf(h.id).has(today)).length;
+  const active = list.filter((h) => !isPausedNow(h.paused));
+  const paused = list.filter((h) => isPausedNow(h.paused));
+  const doneToday = active.filter((h) => daysOf(h.id).has(today)).length;
 
   // Header tally
   const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   $('today').textContent = date;
-  $('score').textContent = `${doneToday}/${list.length}`;
+  $('score').textContent = `${doneToday}/${active.length}`;
 
-  // Habit cards, heatmaps scrolled to the latest weeks
+  // Habit cards, heatmaps scrolled to the latest weeks; paused habits last
+  const pausedHtml = paused.length
+    ? `<section class="paused"><h2>Paused</h2><div class="list">${paused
+        .map((h) => renderPausedCard(h, daysOf(h.id), today))
+        .join('')}</div></section>`
+    : '';
   $('list').innerHTML = list.length
-    ? list.map((h) => renderCard(h, daysOf(h.id), today)).join('')
+    ? active.map((h) => renderCard(h, daysOf(h.id), today)).join('') + pausedHtml
     : '<div class="empty">No habits yet. Tap <b>+ New habit</b> to start your first streak.</div>';
   for (const s of document.querySelectorAll<HTMLElement>('.scroll')) s.scrollLeft = s.scrollWidth;
 }
@@ -180,10 +187,23 @@ function edit(habit: Habit | null): void {
         ...current,
       });
     },
+    onPause: () => {
+      if (habit) togglePause(habit.id);
+    },
     onMove: (step) => {
       if (habit) void moveHabit(habit.id, step);
     },
   });
+}
+
+/** Pause a habit (its streak is kept until it is resumed), or resume a paused one. */
+function togglePause(habitId: string): void {
+  const current = latest(habitId);
+  if (!current) return;
+  const wasPaused = isPausedNow(current.paused);
+  const paused = (wasPaused ? resume : pause)(current.paused, todayKey()) || undefined;
+  const message = wasPaused ? `Resumed “${current.name}”` : `Paused “${current.name}”`;
+  void saveHabit({ ...current, paused, updatedAt: Date.now() }, message, { ...current });
 }
 
 async function setTheme(theme: Theme): Promise<void> {
@@ -202,10 +222,12 @@ function bindEvents(): void {
     const cell = t.closest<HTMLElement>('[data-habit][data-day]');
     const check = t.closest<HTMLElement>('[data-today]');
     const editBtn = t.closest<HTMLElement>('[data-edit]');
+    const resumeBtn = t.closest<HTMLElement>('[data-resume]');
 
     if (cell) void toggleDay(cell.dataset.habit!, cell.dataset.day!);
     else if (check) void toggleDay(check.dataset.today!, todayKey());
     else if (editBtn) edit(habits.find((h) => h.id === editBtn.dataset.edit) ?? null);
+    else if (resumeBtn) togglePause(resumeBtn.dataset.resume!);
   });
 
   $('theme').addEventListener('click', (e) => {

@@ -4,6 +4,18 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.9.0 - 2026-12-21
+
+### Added
+- Pause a habit from the editor when you travel or are ill. It moves to a
+  "Paused" section, its streak is kept, and paused days never break it.
+  Tap **Resume** to carry on; the habit is due again from that day.
+- A paused weekly goal asks only for the days left in a partly paused week.
+
+### Fixed
+- Long messages squeezed the Undo button and wrapped short text onto several
+  lines; the message now uses the screen's width.
+
 ## 0.8.0 - 2026-12-21
 
 ### Added

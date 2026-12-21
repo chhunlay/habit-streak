@@ -61,6 +61,7 @@ New versions install themselves: the app updates the next time you open it.
 | **Year heatmap per habit** | 53 weeks at a glance; the colour deepens the longer your streak runs |
 | **Bad-day version** | Give a habit a smallest version that still counts ("at least 1 page"), shown on its card for tired days |
 | **Set days or a weekly goal** | Due only on some days ("Mon–Fri"), or a goal like "Gym 3× a week" whose streak counts weeks |
+| **Pause a habit** | Travelling or sick? Pause it from the editor: it moves to a Paused section and its streak waits for you |
 | **Milestone celebration** | Confetti and a cheer when a streak reaches 7, 30, 100, 365 or 1000 days |
 | **Streak stats** | Current streak, best streak, last 30 days and total days for every habit |
 | **Fix any day** | Forgot yesterday? Tap that day in the heatmap to mark it |
@@ -80,6 +81,7 @@ New versions install themselves: the app updates the next time you open it.
 | **Don't miss twice** | The day after a miss, the card shows an orange warning until you mark today |
 | **Set days** | Days a habit isn't due are faded and never break its streak |
 | **Weekly goal** | The streak counts weeks (starting Sunday) that reach the goal; the card warns when only just enough days are left |
+| **Paused days** | Don't count and never break the streak; resume and carry on where you left off |
 | **Best streak** | Your longest run ever, rest days included |
 | **Last 30 days** | How many of the past 30 days you showed up, e.g. 21/30 |
 | **Heatmap shade** | Day 1 is light; day 7 and beyond is full colour |

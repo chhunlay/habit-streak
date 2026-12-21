@@ -1,4 +1,5 @@
 import { COLORS, esc, safeColor } from '../html';
+import { isPausedNow } from '../schedule';
 import type { Habit } from '../types';
 
 export interface EditorResult {
@@ -25,6 +26,8 @@ const FREQ_NOTES: Record<Freq, string> = {
 export interface EditorActions {
   onSave: (result: EditorResult) => void;
   onDelete: () => void;
+  /** Pause the habit, or resume it if it is paused. */
+  onPause: () => void;
   onMove: (step: -1 | 1) => void;
 }
 
@@ -75,6 +78,7 @@ export function openEditor(habit: Habit | null, defaultColor: string, handlers: 
   $<HTMLSelectElement>('per-week').value = String(habit?.perWeek ?? 3);
   paintFreq();
   $('edit-only').hidden = !habit;
+  $('pause-habit').textContent = isPausedNow(habit?.paused) ? 'Resume' : 'Pause';
   paintSwatches();
   $<HTMLDialogElement>('editor').showModal();
 }
@@ -128,6 +132,10 @@ export function initEditor(): void {
   $('delete-habit').addEventListener('click', () => {
     dialog.close();
     actions?.onDelete();
+  });
+  $('pause-habit').addEventListener('click', () => {
+    dialog.close();
+    actions?.onPause();
   });
   $('move-up').addEventListener('click', () => actions?.onMove(-1));
   $('move-down').addEventListener('click', () => actions?.onMove(1));
