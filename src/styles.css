@@ -73,7 +73,8 @@ header .btn.primary { background: light-dark(#111111, var(--accent)); color: lig
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); gap: 16px; }
 .card { --c: #2da44e; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 14px; align-content: start; }
 .card.done { border-color: var(--c); }
-.top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 4px 10px; }
+.paused-card .top { grid-template-columns: auto minmax(0, 1fr) auto; }
 .dot { width: 14px; height: 14px; border-radius: 4px; background: var(--c); }
 .name { font-size: 18px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
 .min { margin: -8px 0 0; color: var(--mute); font-size: 14px; overflow-wrap: anywhere; }
@@ -93,6 +94,9 @@ header .btn.primary { background: light-dark(#111111, var(--accent)); color: lig
 .day b { font-size: 16px; }
 .day.on { background: var(--c); color: #fff; }
 .day.td { border-color: var(--ink); }
+.day { position: relative; }
+/* A dot marks a day with a note */
+.day.has-note::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 /* Not due (off the schedule or paused): faded */
 .day.off { opacity: 0.4; }
 .cell.off { opacity: 0.35; }
@@ -154,6 +158,9 @@ input[type='text'], input[type='url'], input[type='password'] { width: 100%; fon
 .weekdays[hidden], .per-week[hidden] { display: none; }
 .weekdays button { min-height: 44px; border: 2px solid var(--line); border-radius: 10px; background: var(--soft); cursor: pointer; font-weight: 600; font-size: 14px; }
 .per-week { display: flex; align-items: center; gap: 10px; font-weight: 400; }
+textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); resize: vertical; }
+#note-day { width: 100%; }
+dialog select,
 .per-week select { font: inherit; font-size: 16px; min-height: 44px; padding: 0 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .swatch { width: 44px; height: 44px; border-radius: 12px; border: 3px solid transparent; cursor: pointer; }
