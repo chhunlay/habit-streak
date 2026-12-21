@@ -4,6 +4,11 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.11.2 - 2026-12-21
+
+### Changed
+- The README's sample Mon–Fri habit is now "Study Chinese".
+
 ## 0.11.1 - 2026-12-21
 
 ### Changed
