@@ -18,13 +18,13 @@ const TABS = {
     key: (r) => r.id,
   },
   checkins: {
-    cols: ['habitId', 'day', 'updatedAt', 'deleted', 'syncedAt'],
+    cols: ['habitId', 'day', 'updatedAt', 'deleted', 'syncedAt', 'note'],
     key: (r) => r.habitId + '|' + r.day,
   },
 };
 const NUMBER_COLS = ['position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt', 'perWeek'];
 // Text an older app version doesn't send: stored as an empty cell
-const OPTIONAL_TEXT = ['minimum', 'schedule', 'paused'];
+const OPTIONAL_TEXT = ['minimum', 'schedule', 'paused', 'note'];
 
 /** Opening the link in a browser shows this, so you can check the deployment works. */
 function doGet() {
