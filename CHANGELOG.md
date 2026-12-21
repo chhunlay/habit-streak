@@ -4,6 +4,15 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.15.0 - 2026-12-21
+
+### Added
+- App icon badge: when the app is installed, its icon shows how many habits
+  are still left today, and clears once they're all done. Habits not due
+  today, weekly goals already met and quit habits don't count. Works where
+  the browser supports badges (Chrome and Edge, and iPhone or iPad on
+  iOS 16.4+ with notifications allowed).
+
 ## 0.14.0 - 2026-12-21
 
 ### Added
