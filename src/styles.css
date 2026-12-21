@@ -87,7 +87,7 @@ header .btn.primary { background: light-dark(#111111, var(--accent)); color: lig
 
 /* Last 7 days */
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.day { min-height: 56px; padding: 4px 0; border-radius: 10px; background: var(--soft); border: 2px solid transparent; display: grid; place-content: center; line-height: 1.2; font-size: 13px; cursor: pointer; }
+.day { min-height: 56px; padding: 4px 0; white-space: nowrap; overflow: hidden; border-radius: 10px; background: var(--soft); border: 2px solid transparent; display: grid; place-content: center; line-height: 1.2; font-size: 13px; cursor: pointer; }
 .day b { font-size: 16px; }
 .day.on { background: var(--c); color: #fff; }
 .day.td { border-color: var(--ink); }

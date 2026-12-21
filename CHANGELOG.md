@@ -4,6 +4,12 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.4.1 - 2026-12-21
+
+### Fixed
+- In the row of the last 7 days, today's box no longer squeezes the word "Today"
+  on narrow screens: it shows the weekday like the other days, with a dark border.
+
 ## 0.4.0 - 2026-12-21
 
 ### Changed

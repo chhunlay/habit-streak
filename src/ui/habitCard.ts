@@ -24,10 +24,11 @@ function renderWeek(habitId: string, days: Set<string>, today: string): string {
     const d = addDays(fromKey(today), -i);
     const key = toKey(d);
     const on = days.has(key);
-    const name = i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' });
+    // Today shows its weekday too ("Today" didn't fit a narrow box); the dark border marks it
+    const name = d.toLocaleDateString(undefined, { weekday: 'short' });
     out +=
       `<button type="button" class="day${on ? ' on' : ''}${i === 0 ? ' td' : ''}" data-habit="${habitId}"` +
-      ` data-day="${key}" aria-pressed="${on}" aria-label="${esc(formatDay(key))}">` +
+      ` data-day="${key}" aria-pressed="${on}" aria-label="${i === 0 ? 'Today, ' : ''}${esc(formatDay(key))}">` +
       `<span>${esc(name)}</span><b>${d.getDate()}</b></button>`;
   }
   return `<div class="week">${out}</div>`;
