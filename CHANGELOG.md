@@ -4,6 +4,13 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.6.0 - 2026-12-21
+
+### Added
+- Milestone celebration: when a streak reaches 7, 30, 100, 365 or 1000 days (and
+  every 1000 after), a card with confetti in the habit's colour cheers you on.
+  The confetti stays still when your phone is set to reduce motion.
+
 ## 0.5.0 - 2026-12-21
 
 ### Added
