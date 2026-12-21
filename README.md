@@ -64,6 +64,7 @@ New versions install themselves: the app updates the next time you open it.
 | **Pause a habit** | Travelling or sick? Pause it from the editor: it moves to a Paused section and its streak waits for you |
 | **Notes on a day** | Tap the speech bubble to write why a day went well or why you missed it; days with a note get a dot |
 | **Milestone celebration** | Confetti and a cheer when a streak reaches 7, 30, 100, 365 or 1000 days |
+| **Weekly review** | Tap **Review**: this week against last week for every habit, your best and hardest weekday, and the week's notes |
 | **Streak stats** | Current streak, best streak, last 30 days and total days for every habit |
 | **Fix any day** | Forgot yesterday? Tap that day in the heatmap to mark it |
 | **Your colours** | 8 ready-made colours or any colour you like, per habit |
