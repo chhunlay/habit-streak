@@ -1,6 +1,6 @@
 import { addDays, formatDay, fromKey, toKey } from '../dates';
 import { esc, safeColor } from '../html';
-import { dayLevels, habitStats } from '../streaks';
+import { dayLevels, habitStats, REST_DAYS_PER_MONTH, restDays } from '../streaks';
 import type { Habit } from '../types';
 import { renderHeatmap } from './heatmap';
 
@@ -18,17 +18,18 @@ const PENCIL =
   'stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 
 /** The last 7 days as tappable buttons, today last. */
-function renderWeek(habitId: string, days: Set<string>, today: string): string {
+function renderWeek(habitId: string, days: Set<string>, rest: Set<string>, today: string): string {
   let out = '';
   for (let i = 6; i >= 0; i--) {
     const d = addDays(fromKey(today), -i);
     const key = toKey(d);
     const on = days.has(key);
+    const cls = on ? ' on' : rest.has(key) ? ' rest' : '';
     // Today shows its weekday too ("Today" didn't fit a narrow box); the dark border marks it
     const name = d.toLocaleDateString(undefined, { weekday: 'short' });
     out +=
-      `<button type="button" class="day${on ? ' on' : ''}${i === 0 ? ' td' : ''}" data-habit="${habitId}"` +
-      ` data-day="${key}" aria-pressed="${on}" aria-label="${i === 0 ? 'Today, ' : ''}${esc(formatDay(key))}">` +
+      `<button type="button" class="day${cls}${i === 0 ? ' td' : ''}" data-habit="${habitId}"` +
+      ` data-day="${key}" aria-pressed="${on}" aria-label="${i === 0 ? 'Today, ' : ''}${esc(formatDay(key))}${cls === ' rest' ? ', rest day' : ''}">` +
       `<span>${esc(name)}</span><b>${d.getDate()}</b></button>`;
   }
   return `<div class="week">${out}</div>`;
@@ -46,6 +47,7 @@ function renderMilestone(current: number): string {
 
 export function renderCard(habit: Habit, days: Set<string>, today: string): string {
   const stats = habitStats(days, today);
+  const rest = restDays(days, today);
   const done = days.has(today);
   const id = esc(habit.id);
 
@@ -61,13 +63,15 @@ export function renderCard(habit: Habit, days: Set<string>, today: string): stri
       <div><b>${stats.best}</b> best</div>
       <div><b>${stats.last30}</b>/30 last 30 days</div>
       <div><b>${stats.total}</b> ${stats.total === 1 ? 'day' : 'days'} in total</div>
+      <div><b>${stats.restLeft}</b> of ${REST_DAYS_PER_MONTH} rest days left</div>
     </div>
   </div>
-  ${renderWeek(id, days, today)}
+  ${stats.atRisk ? '<p class="risk">You missed yesterday. Don’t miss twice: do it today.</p>' : ''}
+  ${renderWeek(id, days, rest, today)}
   ${renderMilestone(stats.current)}
-  ${renderHeatmap(habit.id, dayLevels(days), today)}
+  ${renderHeatmap(habit.id, dayLevels(days, rest), rest, today)}
   <div class="foot">
-    <span class="legend">Day 1 <i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i> Day 7+</span>
+    <span class="legend">Day 1 <i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i> Day 7+ <i class="cell rest"></i> Rest day</span>
   </div>
   <button type="button" class="check" data-today="${id}" aria-pressed="${done}">
     ${TICK}${done ? 'Done today' : 'Mark done today'}
