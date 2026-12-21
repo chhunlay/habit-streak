@@ -4,6 +4,16 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.10.0 - 2026-12-21
+
+### Added
+- Notes on a day: tap the speech bubble on a card to write a note for today or
+  any of the last 14 days, done or not ("Too tired, skipped"). Days with a note
+  get a dot in the 7-day row, and the heatmap shows the note on hover.
+- Marking or unmarking a day keeps its note.
+- Google Sheets sync keeps notes in a new `note` column of the `checkins` tab.
+  If you sync, paste the new `apps-script/Code.gs` and deploy a new version.
+
 ## 0.9.0 - 2026-12-21
 
 ### Added
