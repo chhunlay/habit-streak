@@ -15,6 +15,7 @@ const WEEKDAYS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
  * @param {Set<string>} rest Missed days covered by a rest day, from `restDays()`.
  * @param {string} today Today's key; later days are drawn hidden.
  * @param {Neutral} off Days the habit isn't due (off its schedule or paused), drawn dimmed.
+ * @param {Map<string, string>} notes Notes by day, added to the cell's label.
  * @returns {string} The heatmap HTML.
  */
 export function renderHeatmap(
@@ -23,6 +24,7 @@ export function renderHeatmap(
   rest: Set<string>,
   today: string,
   off: Neutral = () => false,
+  notes: Map<string, string> = new Map(),
 ): string {
   const start = addDays(startOfWeek(fromKey(today)), -(WEEKS - 1) * 7);
   let cells = '';
@@ -50,7 +52,7 @@ export function renderHeatmap(
       const cls = ['cell', lv ? `l${lv.level}` : '', isRest ? 'rest' : '', isOff ? 'off' : '', key === today ? 'today' : '', future ? 'future' : '']
         .filter(Boolean)
         .join(' ');
-      const label = `${formatDay(key)}: ${lv ? `done, day ${lv.run} of a streak` : isRest ? 'rest day' : isOff ? 'not due' : 'not done'}`;
+      const label = `${formatDay(key)}: ${lv ? `done, day ${lv.run} of a streak` : isRest ? 'rest day' : isOff ? 'not due' : 'not done'}${notes.has(key) ? `. Note: ${notes.get(key)}` : ''}`;
       cells +=
         `<button type="button" class="${cls}" style="grid-column:${col};grid-row:${d + 2}"` +
         ` data-habit="${esc(habitId)}" data-day="${key}" title="${esc(label)}" aria-label="${esc(label)}"` +
