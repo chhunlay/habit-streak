@@ -23,6 +23,8 @@ export interface CheckIn {
   day: string;
   updatedAt: number;
   deleted?: boolean;
+  /** A note on the day, kept whether or not the day is done. */
+  note?: string;
 }
 
 export type Theme = 'auto' | 'light' | 'dark';
