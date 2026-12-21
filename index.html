@@ -56,6 +56,14 @@
         <p class="field-note" id="habit-min-note">The smallest version that still counts, for days you're tired or busy.</p>
       </div>
       <div class="field">
+        <label for="habit-target">Daily amount <span class="opt">(optional)</span></label>
+        <div class="amount">
+          <input type="number" id="habit-target" min="2" max="999" inputmode="numeric" placeholder="8">
+          <input type="text" id="habit-unit" maxlength="20" placeholder="glasses" aria-label="What you count" autocomplete="off">
+        </div>
+        <p class="field-note">For habits you count, like 8 glasses of water. Tap + during the day; the day is done when you reach the amount.</p>
+      </div>
+      <div class="field">
         <span class="label" id="freq-label">How often</span>
         <div class="seg freq" id="freq" role="group" aria-labelledby="freq-label">
           <button type="button" data-freq="daily">Every day</button>
