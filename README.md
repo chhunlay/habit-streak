@@ -73,7 +73,9 @@ New versions install themselves: the app updates the next time you open it.
 | | |
 |---|---|
 | **Current streak** | Days in a row you've done the habit. If today isn't done yet, your streak is safe until midnight. |
-| **Best streak** | Your longest run ever |
+| **Rest days** | Each habit gets 2 a month. A single missed day between two done days is covered (striped on the card), so one slip doesn't reset your streak. Two missed days in a row still end it. |
+| **Don't miss twice** | The day after a miss, the card shows an orange warning until you mark today |
+| **Best streak** | Your longest run ever, rest days included |
 | **Last 30 days** | How many of the past 30 days you showed up, e.g. 21/30 |
 | **Heatmap shade** | Day 1 is light; day 7 and beyond is full colour |
 | **Your time zone** | Days follow your phone's clock, so a late-night check-in counts for that day |

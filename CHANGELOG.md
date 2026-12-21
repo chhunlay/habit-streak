@@ -4,6 +4,20 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.5.0 - 2026-12-21
+
+### Added
+- Rest days: each habit gets 2 a month. A single missed day between two done days
+  no longer resets the streak; it shows striped on the card and in the heatmap.
+  Two missed days in a row still end the streak.
+- "Don't miss twice" warning: the day after a miss, the card shows an orange
+  reminder until today is marked.
+- Each card shows how many rest days are left this month.
+
+### Changed
+- Current and best streaks now count across rest days, so some streaks are longer
+  than before. Nothing new is saved: rest days are worked out from your check-ins.
+
 ## 0.4.1 - 2026-12-21
 
 ### Fixed
