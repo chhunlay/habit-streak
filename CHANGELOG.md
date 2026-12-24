@@ -4,6 +4,14 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.16.0 - 2026-12-24
+
+### Added
+- List view: switch between **Cards** and **List** above your habits. The
+  list shows one short row per habit, with its streak (or weekly progress,
+  days clean or today's count) and today's button, so a daily check-in fits
+  on one phone screen. The app remembers your choice.
+
 ## 0.15.0 - 2026-12-21
 
 ### Added
