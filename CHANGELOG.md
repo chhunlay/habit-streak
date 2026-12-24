@@ -4,6 +4,15 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.17.0 - 2026-12-24
+
+### Added
+- Year in review: open **Review** and tap **Year in review** to see the
+  year's check-ins, active days, best month, a bar per month, and each
+  habit's rate and longest streak. Use the arrows for earlier years.
+  **Save as picture** makes a 1080×1350 image to share (or downloads it
+  where sharing isn't available).
+
 ## 0.16.0 - 2026-12-24
 
 ### Added
