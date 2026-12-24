@@ -13,7 +13,7 @@
 
 **[Open the app →](https://chhunlay.github.io/habit-streak/)**
 
-[Open on your phone](#open-on-your-phone) · [Features](#features) · [How streaks work](#how-streaks-work) · [Sync](#sync-with-google-sheets) · [Privacy](#privacy) · [Roadmap](#roadmap) · [Development](#development) · [License](#license) · [Changelog](CHANGELOG.md)
+[Open on your phone](#open-on-your-phone) · [Features](#features) · [How streaks work](#how-streaks-work) · [Sync](#sync-with-google-sheets) · [Privacy and security](#privacy-and-security) · [Roadmap](#roadmap) · [Development](#development) · [Docs](docs/architecture.md) · [License](#license) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -131,12 +131,20 @@ Do step 7 on each phone or computer. The Sheet gets two tabs, `habits` and `chec
 | **"Couldn't reach the script"** | Check the link ends in `/exec` and the deployment's **Who has access** is **Anyone** |
 | **Habits from before sync** | Sent to the Sheet the first time you tap **Save** in the Sync dialog |
 
-## Privacy
+## Privacy and security
 
 Everything is stored on your device, in your browser's own storage. Without sync,
 nothing leaves your device and there is no tracking. With sync on, your habits
 also go to your own Google Sheet, and nowhere else. Clearing your browser data,
 or deleting the app, removes the copy on that device.
+
+| | |
+|---|---|
+| **Injected code can't run** | All text is escaped, and the page only runs its own scripts (Content Security Policy) |
+| **Your Sheet is locked** | The sync script refuses short keys and wrong keys, and skips malformed or oversized data |
+| **Checked on every deploy** | Tests, type check and `npm audit` must pass before the app is published |
+
+Found a security problem? Please report it privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
@@ -151,6 +159,9 @@ or deleting the app, removes the copy on that device.
 | Bad-day version and milestone celebrations | ✅ Available |
 | Set days, weekly goals and pausing a habit | ✅ Available |
 | Notes on a day and a weekly review | ✅ Available |
+| Count habits, quit habits and an app icon badge | ✅ Available |
+| Backup to a file, list view and year in review | ✅ Available |
+| Security policy, key and data limits, dependency checks | ✅ Available |
 | Sign in with Google, so anyone can sync without setup | Planned |
 
 ## Development
@@ -164,60 +175,24 @@ Needs [Node.js](https://nodejs.org/) 22 or 24.
 |---|---|
 | `npm install` | Install the dependencies |
 | `npm run dev` | Dev server on port 5173, also reachable from a phone on the same Wi-Fi |
-| `npm test` | Streak, date, storage and sync tests (Vitest) |
+| `npm test` | All tests: streaks, storage, backup, sync and the Sheet script (Vitest) |
 | `npm run typecheck` | Type check only |
 | `npm run build` | Type check + production build into `dist/` |
 | `npm run preview` | Serve the production build |
 
-**Deploy:** every push to `main` runs the tests, builds and publishes `dist/` to
-GitHub Pages (`.github/workflows/deploy.yml`). One-time setup: repo **Settings →
+**Deploy:** every push to `main` runs `npm audit`, the tests and the build, then
+publishes `dist/` to GitHub Pages (`.github/workflows/deploy.yml`). One-time setup: repo **Settings →
 Pages → Source: GitHub Actions**.
 
-### How it works
+### Documentation
 
-```
-Tap "Mark today" ──► screen updates ──► storage.ts ──► IndexedDB (on the device)
-                                              │
-                                              └──► outbox ──► sync/engine.ts ──► Apps Script ──► Google Sheet
-```
-
-All saving goes through `src/storage.ts`. Every save also queues the row in the
-`outbox`; the sync engine sends it 2 s after the last change (and on start, every
-5 minutes, when back online) and gets back the rows other devices changed.
-The newest `updatedAt` wins. Backends implement one `SyncBackend.sync()` call,
-so a Google sign-in backend can be added without changing the screens.
-
-| Store | Key | Holds |
-|---|---|---|
-| `habits` | `id` | name, colour, position, created / updated / deleted time |
-| `checkins` | `[habitId, day]` | one row per habit per day; `deleted` when unmarked |
-| `settings` | `app`, `sync` | theme; sync link, key and cursor (device-only) |
-| `outbox` | `h:<id>`, `c:<habitId>:<day>` | changed rows not yet sent |
-
-Deletes are soft (`deletedAt`, `deleted`) so other devices learn about them.
-
-### Files
-
-| File | Job |
+| Document | For |
 |---|---|
-| `src/main.ts` | App state, actions, events, undo |
-| `src/storage.ts` | IndexedDB load / save, outbox |
-| `src/sync/engine.ts` | When to sync, one sync at a time, retries |
-| `src/sync/appsScript.ts` | Talks to the Apps Script web app |
-| `src/sync/merge.ts`, `types.ts` | Newest-wins rule, sync types |
-| `src/ui/syncDialog.ts` | Sync button and dialog |
-| `apps-script/Code.gs` | The script that runs in the user's Google Sheet |
-| `src/streaks.ts` | Streak and heatmap maths |
-| `src/dates.ts` | Local-date helpers |
-| `src/html.ts` | Escaping, colour list |
-| `src/ui/habitCard.ts` | Habit card |
-| `src/ui/heatmap.ts` | Year heatmap grid |
-| `src/ui/editor.ts` | Add / edit dialog |
-| `src/ui/settings.ts` | Theme |
-| `vite.config.ts` | Build, Home Screen manifest and offline service worker (`vite-plugin-pwa`) |
-| `public/` | Favicon and app icons |
-| `.github/workflows/deploy.yml` | Test, build and publish to GitHub Pages |
-| `tests/*.test.ts` | Maths, storage, sync engine, backend, and `Code.gs` on a fake Sheet |
+| [docs/architecture.md](docs/architecture.md) | How the app is built: modules, data model, streak rules, sync flow, offline, tests |
+| [docs/sync-api.md](docs/sync-api.md) | The sync request and reply format, error codes and the Sheet layout |
+| [docs/decisions/](docs/decisions/) | Why the big choices were made: local-first, Google Sheets sync, no framework, the security policy |
+| [SECURITY.md](SECURITY.md) | Threats, protections, known limits and how to report a problem |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commits and the checklist every change needs |
 
 `.npmrc` sets `legacy-peer-deps`: npm 10 crashes resolving Vitest's optional peers.
 

@@ -4,6 +4,22 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.18.1 - 2026-12-24
+
+### Added
+- `SECURITY.md`: what could go wrong, what protects against it, what users
+  should do, known limits, and how to report a problem privately.
+- `CONTRIBUTING.md`: setup, branches, commits and the checklist every change needs.
+- `docs/architecture.md`: modules, the full data model, streak rules, the
+  sync flow, offline updates and what the tests cover.
+- `docs/sync-api.md`: the sync request and reply, error codes, rules and Sheet layout.
+- `docs/decisions/`: records of the big choices (local-first storage, Google
+  Sheets sync, no UI framework, the security policy).
+
+### Changed
+- README: a Privacy and security section, links to the new docs, and an
+  up-to-date roadmap. The file list and data tables moved to `docs/architecture.md`.
+
 ## 0.18.0 - 2026-12-24
 
 ### Security
