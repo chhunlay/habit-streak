@@ -1,6 +1,6 @@
 import { addDays, formatDay, fromKey, toKey } from '../dates';
 import { esc, safeColor } from '../html';
-import { neutralFor, pausedFor, pausedSince, scheduleLabel, streakOf } from '../schedule';
+import { isScheduled, neutralFor, pausedFor, pausedSince, scheduleLabel, streakOf } from '../schedule';
 import { quitStats } from '../streaks';
 import {
   dayLevels,
@@ -225,6 +225,47 @@ export function renderCard(
 }
 
 /** A paused habit: no check-ins, just when it was paused, the streak it keeps and Resume. */
+/**
+ * One short row for the list view: name, streak and today's action.
+ *
+ * Shows the same numbers as the full card, without the week row and heatmap,
+ * so a quick daily check-in fits on one phone screen.
+ */
+export function renderRow(habit: Habit, days: Set<string>, counts: Map<string, number>, today: string): string {
+  const id = esc(habit.id);
+  const done = days.has(today);
+  const quit = habit.kind === 'quit';
+
+  let sub: string;
+  if (quit) {
+    const { current } = quitStats(days, toKey(new Date(habit.createdAt)), today);
+    sub = `${current} ${current === 1 ? 'day' : 'days'} clean`;
+  } else if (habit.perWeek) {
+    const stats = weeklyStats(days, today, habit.perWeek, pausedFor(habit));
+    sub = `${stats.thisWeek}/${stats.target} this week${stats.current ? ` · ${stats.current}-week streak` : ''}`;
+  } else {
+    const { current } = habitStats(days, today, neutralFor(habit));
+    const due = isScheduled(habit.schedule, today);
+    sub = [current ? `${current}-day streak` : 'No streak yet', due || done ? '' : 'Not due today'].filter(Boolean).join(' · ');
+  }
+
+  const action = quit
+    ? `<button type="button" class="row-btn check slip-btn" data-today="${id}" aria-pressed="${done}" aria-label="${done ? 'Undo slip' : 'Slipped today'}: ${esc(habit.name)}">${done ? 'Slipped ✕' : 'Slipped'}</button>`
+    : habit.target
+      ? renderCounter(habit, counts.get(today) ?? 0, done)
+      : `<button type="button" class="row-btn check" data-today="${id}" aria-pressed="${done}" aria-label="${done ? 'Done' : 'Mark done'}: ${esc(habit.name)}">${TICK}</button>`;
+
+  return `<article class="habit-row${done && !quit ? ' done' : ''}${habit.target ? ' counted' : ''}" style="--c:${safeColor(habit.color)}">
+  <span class="dot"></span>
+  <div class="row-text">
+    <h2 class="row-name">${esc(habit.name)}</h2>
+    <p class="row-sub">${sub}</p>
+  </div>
+  <button type="button" class="icon-btn" data-edit="${id}" aria-label="Edit ${esc(habit.name)}">${PENCIL}</button>
+  ${action}
+</article>`;
+}
+
 export function renderPausedCard(habit: Habit, days: Set<string>, today: string): string {
   const id = esc(habit.id);
   const since = pausedSince(habit.paused) ?? today;

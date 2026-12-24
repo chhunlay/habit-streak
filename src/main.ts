@@ -15,7 +15,7 @@ import { initBackup, openBackup } from './ui/backupDialog';
 import { backupFileName, makeBackup, parseBackup } from './backup';
 import { isLeftToday, updateBadge } from './badge';
 import { reviewHabit } from './review';
-import { renderCard, renderPausedCard } from './ui/habitCard';
+import { renderCard, renderPausedCard, renderRow } from './ui/habitCard';
 import { applyTheme } from './ui/settings';
 import { initSyncDialog, showSyncStatus } from './ui/syncDialog';
 
@@ -26,7 +26,7 @@ const doneDays = new Map<string, Set<string>>();
 const notes = new Map<string, Map<string, string>>();
 /** Count habits' amounts by habit, then by day. */
 const counts = new Map<string, Map<string, number>>();
-let settings: Settings = { theme: 'auto' };
+let settings: Settings = { theme: 'auto', view: 'cards' };
 let undo: (() => Promise<void>) | null = null;
 let toastTimer = 0;
 
@@ -79,8 +79,16 @@ function render(): void {
         .map((h) => renderPausedCard(h, daysOf(h.id), today))
         .join('')}</div></section>`
     : '';
+  const compact = settings.view === 'list';
+  $('view-bar').hidden = !list.length;
+  for (const b of $('view').querySelectorAll<HTMLElement>('[data-view]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.view === settings.view));
+  }
+  $('list').classList.toggle('compact', compact);
+  const show = (h: Habit) =>
+    compact ? renderRow(h, daysOf(h.id), countsOf(h.id), today) : renderCard(h, daysOf(h.id), notesOf(h.id), countsOf(h.id), today);
   $('list').innerHTML = list.length
-    ? active.map((h) => renderCard(h, daysOf(h.id), notesOf(h.id), countsOf(h.id), today)).join('') + pausedHtml
+    ? active.map(show).join('') + pausedHtml
     : '<div class="empty">No habits yet. Tap <b>+ New habit</b> to start your first streak.</div>';
   for (const s of document.querySelectorAll<HTMLElement>('.scroll')) s.scrollLeft = s.scrollWidth;
 }
@@ -288,6 +296,12 @@ function togglePause(habitId: string): void {
   void saveHabit({ ...current, paused, updatedAt: Date.now() }, message, { ...current });
 }
 
+async function setView(view: Settings['view']): Promise<void> {
+  settings = { ...settings, view };
+  render();
+  await storage.saveSettings(settings);
+}
+
 async function setTheme(theme: Theme): Promise<void> {
   settings = { ...settings, theme };
   applyTheme(theme);
@@ -323,6 +337,11 @@ function bindEvents(): void {
       const habit = habits.find((h) => h.id === noteBtn.dataset.note);
       if (habit) openNotes(habit.name, notesOf(habit.id), todayKey(), (day, text) => void saveNote(habit.id, day, text));
     }
+  });
+
+  $('view').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-view]');
+    if (b) void setView(b.dataset.view as Settings['view']);
   });
 
   $('theme').addEventListener('click', (e) => {
