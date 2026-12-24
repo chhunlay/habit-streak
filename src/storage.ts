@@ -20,7 +20,7 @@ export interface AppData {
   settings: Settings;
 }
 
-const DEFAULT_SETTINGS: Settings = { theme: 'auto' };
+const DEFAULT_SETTINGS: Settings = { theme: 'auto', view: 'cards' };
 
 let dbPromise: Promise<IDBPDatabase<StreaksDB>> | null = null;
 
