@@ -37,3 +37,22 @@ describe('backup file', () => {
     expect(parseBackup(text)).toEqual({ ok: true, habits: [habit], checkins: [checkin], skipped: 2 });
   });
 });
+
+describe('backup limits', () => {
+  it('skips rows with text over the app limits or a bad colour', () => {
+    const text = JSON.stringify({
+      ...makeBackup([habit], [checkin]),
+      habits: [habit, { ...habit, id: 'b', name: 'x'.repeat(61) }, { ...habit, id: 'c', color: 'red' }],
+      checkins: [checkin, { ...checkin, day: '2026-12-07', note: 'x'.repeat(301) }],
+    });
+    expect(parseBackup(text)).toMatchObject({ ok: true, habits: [habit], checkins: [checkin], skipped: 3 });
+  });
+
+  it('refuses a file with too many rows', () => {
+    const habits = Array.from({ length: 1001 }, (_, i) => ({ ...habit, id: `h${i}` }));
+    expect(parseBackup(JSON.stringify({ ...makeBackup([], []), habits }))).toEqual({
+      ok: false,
+      error: 'This backup is too big to be from this app.',
+    });
+  });
+});
