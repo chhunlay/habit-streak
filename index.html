@@ -40,6 +40,12 @@
         <button type="button" class="btn primary" id="add">+ New habit</button>
       </div>
     </header>
+    <div class="view-bar" id="view-bar" hidden>
+      <div class="seg" role="group" aria-label="Show habits as" id="view">
+        <button type="button" data-view="cards">Cards</button>
+        <button type="button" data-view="list">List</button>
+      </div>
+    </div>
     <section class="list" id="list" aria-live="polite"></section>
   </main>
 
@@ -135,7 +141,17 @@
   <dialog id="review-dialog" class="wide" aria-labelledby="review-title">
     <div id="review-body"></div>
     <div class="row end">
+      <button type="button" class="btn" id="year-btn">Year in review</button>
       <button type="button" class="btn primary" id="review-close">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="year-dialog" class="wide" aria-labelledby="year-title">
+    <div id="year-body"></div>
+    <p class="status" id="year-status" role="status"></p>
+    <div class="row end">
+      <button type="button" class="btn" id="year-share">Save as picture</button>
+      <button type="button" class="btn primary" id="year-close">Close</button>
     </div>
   </dialog>
 

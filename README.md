@@ -73,6 +73,8 @@ New versions install themselves: the app updates the next time you open it.
 | **Light and dark** | Follows your phone, or pick Light or Dark yourself |
 | **Undo** | Every change can be undone in one tap |
 | **App icon badge** | When the app is installed, its icon shows how many habits are still left today (Chrome, Edge, and iPhone with notifications allowed) |
+| **List view** | Switch from **Cards** to **List** above your habits for one short row each, so a quick daily check-in fits on one screen |
+| **Year in review** | In **Review**, tap **Year in review** for your check-ins, active days, best month and each habit's rate and longest streak, and save it as a picture to share |
 | **Backup and restore** | Tap **Backup** to save everything to a file, and restore it on any device, e.g. a new phone. No account needed |
 | **Google Sheets sync** | Optional: a copy in your own Google Sheet, and the same habits on your phone and computer |
 | **Made for phones** | Large touch targets, swipe through the heatmap, fits any screen |

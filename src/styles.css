@@ -71,6 +71,24 @@ header .btn.primary { background: light-dark(#111111, var(--accent)); color: lig
 
 /* Habit card */
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); gap: 16px; }
+/* Cards or list switch, above the habits */
+.view-bar { display: flex; justify-content: flex-end; margin: 0 0 12px; }
+.view-bar[hidden] { display: none; }
+.view-bar .seg button { min-height: 36px; }
+
+/* List view: one short row per habit */
+.list.compact { grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 720px; }
+.habit-row { --c: #2da44e; display: grid; grid-template-columns: 14px minmax(0, 1fr) 44px auto; align-items: center; gap: 10px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 8px 8px 8px 14px; }
+.habit-row.done { border-color: var(--c); }
+.row-name { margin: 0; font-size: 16px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-sub { margin: 2px 0 0; color: var(--mute); font-size: 13px; }
+.habit-row .row-btn { width: 52px; height: 48px; min-height: 0; padding: 0; }
+.habit-row .row-btn svg { width: 24px; height: 24px; }
+.habit-row .row-btn.slip-btn { width: auto; padding: 0 12px; font-size: 14px; }
+.habit-row.counted { grid-template-columns: 14px minmax(0, 1fr) 44px; }
+.habit-row .counter { grid-column: 1 / -1; grid-template-columns: 52px minmax(0, 1fr) 52px; min-height: 48px; }
+.list.compact .paused { grid-column: 1 / -1; }
+
 .card { --c: #2da44e; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 14px; align-content: start; }
 .card.done { border-color: var(--c); }
 .top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 4px 10px; }
@@ -163,6 +181,20 @@ dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--c
 .file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 #backup-status { margin: 12px 0; }
 #backup-status:empty { display: none; }
+/* Year in review */
+.yr-head { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; margin: 0 0 12px; }
+.yr-head h2 { margin: 0; text-align: center; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; }
+.yr-head .icon-btn { font-size: 28px; color: var(--ink); }
+.yr-head .icon-btn:disabled { opacity: 0.25; cursor: default; }
+.yr-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; }
+.yr-stats div { display: grid; gap: 2px; }
+.yr-stats b { font-family: 'Space Grotesk', Inter, sans-serif; font-size: 36px; line-height: 1; color: var(--accent); }
+.yr-stats span { color: var(--mute); font-size: 13px; }
+.yr-chart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; height: 110px; margin: 0 0 16px; }
+.yr-col { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; }
+.yr-col i { align-self: end; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; }
+.yr-col span { text-align: center; font-size: 11px; color: var(--mute); }
+#year-status:empty, #year-share[hidden] { display: none; }
 dialog.wide { width: min(640px, calc(100vw - 32px)); }
 
 /* Weekly review */

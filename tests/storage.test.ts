@@ -93,7 +93,7 @@ describe('applyRemote', () => {
 
 describe('sync settings', () => {
   it('saves, loads and forgets them without touching the theme', async () => {
-    await storage.saveSettings({ theme: 'dark' });
+    await storage.saveSettings({ theme: 'dark', view: 'cards' });
     await storage.saveSyncSettings({ url: 'u', key: 'k', cursor: 3 });
     expect(await storage.loadSyncSettings()).toEqual({ url: 'u', key: 'k', cursor: 3 });
 
@@ -180,5 +180,13 @@ describe('count habits', () => {
     await storage.setCount('a', '2026-12-06', 2, 8);
     await storage.setCount('a', '2026-12-06', 0, 8);
     expect((await row('2026-12-06'))?.count).toBeUndefined();
+  });
+});
+
+describe('view setting', () => {
+  it('defaults to cards and remembers the list view', async () => {
+    expect((await storage.loadAll()).settings.view).toBe('cards');
+    await storage.saveSettings({ theme: 'auto', view: 'list' });
+    expect((await storage.loadAll()).settings).toEqual({ theme: 'auto', view: 'list' });
   });
 });
