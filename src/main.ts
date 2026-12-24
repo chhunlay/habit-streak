@@ -12,6 +12,8 @@ import { initEditor, openEditor } from './ui/editor';
 import { initNotes, openNotes } from './ui/noteDialog';
 import { initReview, openReview } from './ui/reviewDialog';
 import { initBackup, openBackup } from './ui/backupDialog';
+import { initYear, openYear } from './ui/yearDialog';
+import { yearHabit, yearsWithData } from './year';
 import { backupFileName, makeBackup, parseBackup } from './backup';
 import { isLeftToday, updateBadge } from './badge';
 import { reviewHabit } from './review';
@@ -312,6 +314,12 @@ async function setTheme(theme: Theme): Promise<void> {
 function bindEvents(): void {
   $('add').addEventListener('click', () => edit(null));
   $('backup-btn').addEventListener('click', openBackup);
+  $('year-btn').addEventListener('click', () => {
+    const today = todayKey();
+    const list = visible();
+    $<HTMLDialogElement>('review-dialog').close();
+    openYear(yearsWithData(list, doneDays, today), (year) => list.map((h) => yearHabit(h, daysOf(h.id), year, today)));
+  });
   $('review-btn').addEventListener('click', () => {
     const today = todayKey();
     const active = visible().filter((h) => !isPausedNow(h.paused));
@@ -377,6 +385,7 @@ async function start(): Promise<void> {
   initCelebrate();
   initNotes();
   initReview();
+  initYear();
   initBackup({
     makeFile: async () => {
       const data = await storage.loadAll();
