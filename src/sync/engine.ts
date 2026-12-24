@@ -36,7 +36,7 @@ export function createSyncEngine({ store, backendFor, onApplied, onStatus }: Syn
   // Not set up (null): timers do nothing until connect()
   let setUp = true;
 
-  const stops = (error: SyncSettings['lastError']) => error === 'bad-key' || error === 'bad-url';
+  const stops = (error: SyncSettings['lastError']) => error === 'weak-key' || error === 'bad-key' || error === 'bad-url';
 
   /** One sync; an unexpected error (a broken reply, IndexedDB) shows as an error, never as "Syncing…" forever. */
   async function once(): Promise<void> {
