@@ -182,7 +182,8 @@
       </div>
       <div class="field">
         <label for="sync-key">Secret key</label>
-        <input type="password" id="sync-key" autocomplete="off">
+        <input type="password" id="sync-key" autocomplete="off" minlength="16" aria-describedby="sync-key-note">
+        <p class="field-note" id="sync-key-note">At least 16 characters, the same as SYNC_KEY in the script.</p>
       </div>
       <p class="hint" id="sync-hint" role="alert"></p>
       <div class="status-row">

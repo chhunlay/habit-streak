@@ -8,6 +8,7 @@ export interface SyncDialogActions {
 }
 
 const ERRORS: Record<SyncError, string> = {
+  'weak-key': 'The key in the script is too short. Set SYNC_KEY to at least 16 characters.',
   'bad-key': 'Wrong secret key',
   'bad-url': 'That link isn’t the sync script. Check the setup steps.',
   offline: 'No internet, will retry',
@@ -77,6 +78,12 @@ export function initSyncDialog(actions: SyncDialogActions): void {
     }
     if (!key.value.trim()) {
       hint.textContent = 'Type the secret key you set in the script';
+      key.focus();
+      return;
+    }
+    // The script refuses short keys too; saying so here saves a failed sync
+    if (key.value.trim().length < 16) {
+      hint.textContent = 'The key must be at least 16 characters. Use the same long key you set in the script.';
       key.focus();
       return;
     }

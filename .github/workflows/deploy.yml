@@ -25,6 +25,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Stop the deploy if a dependency has a known high or critical vulnerability
+      - run: npm audit --audit-level=high
       - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5

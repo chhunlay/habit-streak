@@ -4,6 +4,41 @@ Changes to Habit Streaks are documented here, newest first.
 
 ## [Unreleased]
 
+## 0.18.1 - 2026-12-24
+
+### Added
+- `SECURITY.md`: what could go wrong, what protects against it, what users
+  should do, known limits, and how to report a problem privately.
+- `CONTRIBUTING.md`: setup, branches, commits and the checklist every change needs.
+- `docs/architecture.md`: modules, the full data model, streak rules, the
+  sync flow, offline updates and what the tests cover.
+- `docs/sync-api.md`: the sync request and reply, error codes, rules and Sheet layout.
+- `docs/decisions/`: records of the big choices (local-first storage, Google
+  Sheets sync, no UI framework, the security policy).
+
+### Changed
+- README: a Privacy and security section, links to the new docs, and an
+  up-to-date roadmap. The file list and data tables moved to `docs/architecture.md`.
+
+## 0.18.0 - 2026-12-24
+
+### Security
+- The built app now has a Content Security Policy: it runs only its own
+  scripts and talks only to Google Fonts and the sync script, so injected
+  scripts can't run or send data elsewhere. It also sends no referrer.
+- The sync script refuses to sync until `SYNC_KEY` is at least 16
+  characters, compares keys in constant time, rejects requests with more
+  than 5,000 rows, and skips rows with oversized text or a malformed day,
+  colour, schedule or type. **If you sync:** paste the new
+  `apps-script/Code.gs`, deploy a new version, and if your key is shorter
+  than 16 characters, set a longer `SYNC_KEY` and type it into the app.
+- The app asks for a sync key of at least 16 characters.
+- Restoring a backup skips rows with text longer than the app allows or a
+  bad colour, and refuses files over 20 MB or with an impossible number of rows.
+- Build tools: `glob` is pinned to a fixed version, clearing all `npm audit`
+  warnings. Deploys now stop on high or critical audit findings, and
+  Dependabot opens weekly update pull requests against `staging`.
+
 ## 0.17.0 - 2026-12-24
 
 ### Added

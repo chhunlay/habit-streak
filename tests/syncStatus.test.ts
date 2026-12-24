@@ -29,3 +29,10 @@ describe('describeStatus', () => {
     expect(err('bad-request')).toBe('Google Sheets had a problem, will retry');
   });
 });
+
+describe('weak key', () => {
+  it('tells the user to make the key in the script longer', () => {
+    const text = describeStatus('error', { url: 'u', key: 'k', cursor: 0, lastError: 'weak-key' }, 0);
+    expect(text).toBe('The key in the script is too short. Set SYNC_KEY to at least 16 characters.');
+  });
+});
