@@ -1,3 +1,4 @@
+import { MAX_CHECKINS, MAX_ROWS, withinLimits } from './limits';
 import type { CheckIn, Habit } from './types';
 
 // A backup is one JSON file with every habit and check-in, deleted ones
@@ -35,12 +36,14 @@ const isNum = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 function isHabit(v: unknown): v is Habit {
   return (
     isObject(v) && isText(v.id) && isText(v.name) && isText(v.color) &&
-    isNum(v.position) && isNum(v.createdAt) && isNum(v.updatedAt)
+    isNum(v.position) && isNum(v.createdAt) && isNum(v.updatedAt) && withinLimits(v)
   );
 }
 
 function isCheckIn(v: unknown): v is CheckIn {
-  return isObject(v) && isText(v.habitId) && isText(v.day) && DAY.test(v.day as string) && isNum(v.updatedAt);
+  return (
+    isObject(v) && isText(v.habitId) && isText(v.day) && DAY.test(v.day as string) && isNum(v.updatedAt) && withinLimits(v)
+  );
 }
 
 /**
@@ -64,6 +67,9 @@ export function parseBackup(text: string): ParsedBackup {
   }
   if (!isNum(data.version) || (data.version as number) > VERSION) {
     return { ok: false, error: 'This backup was made by a newer version of the app. Update the app, then try again.' };
+  }
+  if (data.habits.length > MAX_ROWS || data.checkins.length > MAX_CHECKINS) {
+    return { ok: false, error: 'This backup is too big to be from this app.' };
   }
   const habits = data.habits.filter(isHabit);
   const checkins = data.checkins.filter(isCheckIn);

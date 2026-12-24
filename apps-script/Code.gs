@@ -22,6 +22,15 @@ const TABS = {
     key: (r) => r.habitId + '|' + r.day,
   },
 };
+// Security: SYNC_KEY is the only thing stopping strangers, since the web app
+// link accepts requests from anyone. A short key could be guessed.
+const MIN_KEY_LENGTH = 16;
+// The most rows one request may send; a full first sync stays far below this
+const MAX_ROWS = 5000;
+// The longest text the app makes, per column (the same as src/limits.ts)
+const MAX_TEXT = { id: 64, habitId: 64, name: 60, minimum: 60, unit: 20, note: 300, schedule: 7, paused: 2000, color: 7, kind: 5 };
+const FORMAT = { color: /^#[0-9a-fA-F]{6}$/, day: /^\d{4}-\d\d-\d\d$/, schedule: /^[0-6]*$/, kind: /^(quit)?$/ };
+
 const NUMBER_COLS = ['position', 'createdAt', 'updatedAt', 'deletedAt', 'syncedAt', 'perWeek', 'target', 'count'];
 // Text an older app version doesn't send: stored as an empty cell
 const OPTIONAL_TEXT = ['minimum', 'schedule', 'paused', 'note', 'unit', 'kind'];
@@ -43,10 +52,12 @@ function doPost(e) {
 
     const props = PropertiesService.getScriptProperties();
     const secret = props.getProperty('SYNC_KEY');
-    if (!secret || req.key !== secret) return reply({ ok: false, error: 'bad-key' });
+    if (!secret || secret.length < MIN_KEY_LENGTH) return reply({ ok: false, error: 'weak-key' });
+    if (!sameKey(req.key, secret)) return reply({ ok: false, error: 'bad-key' });
     if (typeof req.cursor !== 'number' || !Array.isArray(req.habits) || !Array.isArray(req.checkins)) {
       return reply({ ok: false, error: 'bad-request' });
     }
+    if (req.habits.length > MAX_ROWS || req.checkins.length > MAX_ROWS) return reply({ ok: false, error: 'bad-request' });
 
     lock = LockService.getScriptLock();
     lock.waitLock(20000);
@@ -101,6 +112,14 @@ function doPost(e) {
   }
 }
 
+/** Compare keys in the same time whatever they hold, so timing gives no hint of how much matched. */
+function sameKey(given, secret) {
+  if (typeof given !== 'string') return false;
+  let diff = given.length ^ secret.length;
+  for (let i = 0; i < secret.length; i++) diff |= (given.charCodeAt(i) || 0) ^ secret.charCodeAt(i);
+  return diff === 0;
+}
+
 function reply(body) {
   return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -153,6 +172,12 @@ function fromApp(r, cols) {
     else if (OPTIONAL_TEXT.includes(c)) row[c] = typeof r[c] === 'string' ? r[c] : '';
     else if (typeof r[c] === 'string') row[c] = r[c];
     else return null;
+    if (typeof row[c] === 'string') {
+      if (MAX_TEXT[c] !== undefined && row[c].length > MAX_TEXT[c]) return null;
+      // Optional text may be empty; required text like day and color must match
+      const empty = row[c] === '' && OPTIONAL_TEXT.includes(c);
+      if (FORMAT[c] && !empty && !FORMAT[c].test(row[c])) return null;
+    }
   }
   return row;
 }

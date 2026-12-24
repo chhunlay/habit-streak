@@ -1,3 +1,5 @@
+import { MAX_FILE_BYTES } from '../limits';
+
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 export interface BackupActions {
@@ -39,6 +41,10 @@ export function initBackup(actions: BackupActions): void {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      say('That file is too big to be a Habit Streaks backup.', true);
+      return;
+    }
     try {
       const message = await actions.restore(await file.text());
       say(message, message.startsWith('This'));

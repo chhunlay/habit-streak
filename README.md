@@ -107,7 +107,7 @@ catches up when it's back online.
 2. Click **Extensions → Apps Script**. Delete the code you see, paste everything from
    [`apps-script/Code.gs`](apps-script/Code.gs), and click **Save** (the disk icon).
 3. Click **Project Settings** (the gear on the left) → **Add script property**.
-   Property: `SYNC_KEY`, Value: a secret key you make up: long and random, at least 20 letters and numbers
+   Property: `SYNC_KEY`, Value: a secret key you make up: long and random, at least 20 letters and numbers (the script refuses keys under 16 characters)
    (not a password you use anywhere else). Click **Save script properties**.
 4. Click **Deploy → New deployment**. Click the gear next to "Select type" and pick **Web app**.
    Set **Execute as: Me** and **Who has access: Anyone**, then click **Deploy**.
